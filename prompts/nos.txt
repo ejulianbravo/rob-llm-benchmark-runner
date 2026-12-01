@@ -1,4 +1,4 @@
-version: 0.1
+version: 0.2
 status: draft
 ---
 Task: assess the study named in the assessment target with the original Newcastle-Ottawa Scale, using the form (cohort or case-control) stated in the target, as set out in the documents above.

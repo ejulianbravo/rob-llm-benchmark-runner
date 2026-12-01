@@ -25,6 +25,9 @@ All changes to the runner are recorded here. Versions are git tags.
 - Anthropic thinking tokens now read from `output_tokens_details.thinking_tokens` (seen in the cost test).
 - Cost-estimate figures in `config/models.yaml` replaced by values measured in the cost test (15 calls, 2026-12-01).
 - Gemini is called in streaming mode (`streamGenerateContent?alt=sse`), which raises its output limit from 32,768 to 65,536 tokens; the stream is saved unchanged as `.sse` and read back by merging its chunks (`read_raw_body()`). In the cost test one Gemini answer used 21,400 tokens.
+- Quotation check has three levels (decision log D151-D152): exact match; `words_on_page` (at least 90% of the quotation's words on the cited page or the page before or after, order not checked, quotations of 5 words or more); `not_found`, which alone goes to review by hand. New column `quote_word_share`. In the cost test, 50 of the 58 quotations that failed the exact match pass the second level.
+- Prompts version 0.2 (draft): quoting rules in the output format: each quote is one continuous passage copied exactly, no ellipses, no text joined from different places; table and figure quotes start with the label as printed; page numbers count the pages of the PDF file.
+- `analysis/nos_choices.R`: NOS reviewer choices side by side (source reviewers, where reported, and each model), a coding sheet for whether each model's choice matches the reviewers', and counts of choice match by star match for the choice-dependent items (C; OE2 and OE3 in the cohort form).
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
 
 ## v0.1-concept (9 Dec 2025)

@@ -71,6 +71,8 @@ render_output_format <- function(spec) {
   }
   paste(c("Return one JSON object and nothing else (no text before or after it, no code fences), in this form:",
           "", body, "", "Rules for the values:", paste0("- ", notes),
-          "- In each evidence list, quote the report word for word. Give the page number of the PDF page where the quote appears. Use an empty list if the report says nothing relevant."),
+          "- In each evidence list, each quote is one continuous passage copied word for word from the report: no ellipses (...), no words left out, added or changed, and no text joined from different places. Use a separate quote for each passage.",
+          "- To quote from a table or figure, start the quote with its label as printed (for example \"Table 2\"), then copy the row or cell as printed.",
+          "- Give the page number of the PDF page where the quote appears, counting the pages of the PDF file from 1 (not the journal's page numbers). Use an empty list if the report says nothing relevant."),
         collapse = "\n")
 }

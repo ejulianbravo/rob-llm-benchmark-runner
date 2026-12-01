@@ -1,4 +1,4 @@
-version: 0.1
+version: 0.2
 status: draft
 ---
 Task: assess the risk of bias and applicability of the prediction model named in the assessment target, using the original PROBAST (2019), as set out in the documents above.

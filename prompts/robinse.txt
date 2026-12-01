@@ -1,4 +1,4 @@
-version: 0.1
+version: 0.2
 status: draft
 ---
 Task: assess the risk of bias of the result named in the assessment target, using ROBINS-E (24 March 2024 version), as set out in the documents above.

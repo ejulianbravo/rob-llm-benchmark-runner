@@ -1,4 +1,4 @@
-version: 0.1
+version: 0.2
 status: draft
 ---
 You are assessing the risk of bias (or, for the Newcastle-Ottawa Scale, the methodological quality) of one study report, using one standard instrument.

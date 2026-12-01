@@ -28,7 +28,7 @@ This repo runs large language models on the LLM risk-of-bias benchmark (150 stud
 
 ## Layout
 
-`R/` call functions · `config/` models · `prompts/` instrument prompts · `manuals/` manifest only · `parse/` raw → tables · `tests/` offline tests · `concept/` original notebook.
+`R/` call functions · `config/` models · `prompts/` instrument prompts · `manuals/` manifest only · `parse/` raw → tables · `analysis/` analysis helpers · `tests/` offline tests · `concept/` original notebook.
 
 Run tests: `Rscript -e 'testthat::test_dir("tests/testthat")'`
 

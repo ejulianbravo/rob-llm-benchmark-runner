@@ -156,3 +156,62 @@ test_that("The repo manifest lists PDFs for every instrument", {
   expect_setequal(unique(m$instrument), INSTRUMENTS)
   expect_true(all(nchar(m$pdf_sha256) == 64))
 })
+
+test_that("Quotation check: words on the cited page (level 2) and short quotes", {
+  pdf <- make_pdf(c("Intro page with other words only here.",
+                    "Patients were randomised by a central computer system at each site.",
+                    "Final page."))
+  q <- data.frame(study_id = "S1", page = c("2", "1", "3", "2", "2"),
+                  quote = c("randomised by a central computer system at site each",   # words reordered, cited page
+                            "randomised by a central computer system at each site",   # exact text on page 2, cited 1
+                            "patients were randomised by central computer system",     # cited 3, words on page 2 (= 3 - 1)
+                            "randomised computer",                                     # too short for level 2
+                            "patients were allocated by sealed opaque envelopes kept centrally"),
+                  stringsAsFactors = FALSE)
+  res <- check_quotes(q, function(id) pdf, min_chars_per_page = 5)
+  expect_equal(res$quote_check, c("words_on_page", "match_other_page", "words_on_page", "not_found", "not_found"))
+  expect_equal(res$quote_word_share[1], 1)
+  expect_lt(res$quote_word_share[5], 0.9)
+  expect_equal(text_words("rando-\nmised Trial"), c("randomised", "trial"))
+})
+
+test_that("Output format states the quoting rules", {
+  spec <- load_spec("rob2", file.path(root, "prompts"))
+  f <- render_output_format(spec)
+  expect_match(f, "one continuous passage", fixed = TRUE)
+  expect_match(f, "no ellipses", fixed = TRUE)
+  expect_match(f, "Table 2", fixed = TRUE)
+})
+
+test_that("NOS choices: side-by-side table, coding sheet and choice-by-star counts", {
+  source(file.path(root, "analysis", "nos_choices.R"), local = TRUE)
+  mk <- function(sid, m, form, main, c_st, oe2) data.frame(
+    study_id = sid, model_label = m, run_number = 1, form = form,
+    choice_comparability_main_factor = main, choice_comparability_additional_factor = "sex",
+    choice_followup_long_enough = if (form == "cohort") "30 days" else "NA",
+    choice_adequate_followup = if (form == "cohort") ">80%" else "NA",
+    c_stars = c_st, oe2_stars = oe2, oe3_stars = "1", stringsAsFactors = FALSE)
+  nos <- rbind(mk("N1", "claude", "cohort", "age", "2", "1"), mk("N1", "gpt", "cohort", "stage", "1", "0"),
+               mk("N2", "claude", "case-control", "age", "2", "1"))
+  rev <- nos_reviewer_template(c("N1", "N2"))
+  rev$comparability_main_factor[1] <- "age"; rev$comparability_additional_factor[1] <- "sex"
+  w <- nos_choices_wide(nos, rev)
+  expect_equal(w$reviewers[w$study_id == "N1" & w$choice == "comparability_main_factor"], "age")
+  expect_equal(w$reviewers[w$study_id == "N1" & w$choice == "followup_long_enough"], "not reported")
+  expect_equal(w$gpt[w$study_id == "N1" & w$choice == "comparability_main_factor"], "stage")
+  sheet <- nos_coding_sheet(nos, rev)
+  expect_true(is.na(sheet$match_comparability_main_factor[1]))         # reported: to code by hand
+  expect_equal(sheet$match_followup_long_enough[1], "not_reported")
+  expect_true(is.na(sheet$match_followup_long_enough[sheet$study_id == "N2"]))  # case-control: not applicable
+  sheet$match_comparability_main_factor <- c("yes", "no", "not_reported")
+  sheet$match_comparability_additional_factor <- c("yes", "yes", "not_reported")
+  ref <- data.frame(study_id = c("N1", "N2"), c_stars = c("2", "1"), oe2_stars = c("1", "1"), oe3_stars = "1")
+  tab <- nos_choice_star_table(sheet, nos, ref)
+  get <- function(m, it, ch, st) tab$n[tab$model_label == m & tab$item == it & tab$choice_matched == ch & tab$star_matched == st]
+  expect_equal(get("claude", "C", "yes", "yes"), 1L)
+  expect_equal(get("gpt", "C", "no", "no"), 1L)
+  expect_equal(get("claude", "C", "not_reported", "no"), 1L)
+  expect_equal(get("gpt", "OE2", "not_reported", "no"), 1L)
+  expect_false(any(tab$item == "OE2" & tab$model_label == "claude" & tab$star_matched == "missing"))
+  expect_equal(sum(tab$item %in% c("OE2", "OE3") & tab$model_label == "claude"), 2)  # N1 only; N2 is case-control
+})

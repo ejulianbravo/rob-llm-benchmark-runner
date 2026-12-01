@@ -54,7 +54,8 @@ Tests: `Rscript -e 'testthat::test_dir("tests/testthat")'`
 
 ```
 R/          requests, calls, batch runner, inputs, specs, cost estimate
-parse/      raw outputs -> assessment tables; quotation check
+parse/      raw outputs -> assessment tables; quotation check (three levels)
+analysis/   analysis helpers (so far: NOS reviewer choices)
 prompts/    system prompt, one prompt per instrument, specs (question IDs, allowed values)
 config/     models (IDs, settings, prices) and local paths (paths.yaml, not committed)
 manuals/    manifest only (citation, edition, URL, hashes); documents not committed
