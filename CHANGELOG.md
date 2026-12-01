@@ -23,6 +23,7 @@ All changes to the runner are recorded here. Versions are git tags.
 - Model settings checked against provider documentation (2026-11-23): output limits raised (64K Claude and GPT, 32,768 Gemini non-streaming); reasoning level set to high for all three (proposal); no temperature sent. All three models have about 1M tokens of context; Anthropic allows up to 600 PDF pages per request at that context size.
 - `scripts/cost_test.R`: plans the cost test (one development study per instrument, all models, run 1), sends only with `--run` (or, in RStudio, `options(cost_test.run = TRUE)`) and within US$30, then reports tokens, timing, parse status and cost from returned tokens.
 - Anthropic thinking tokens now read from `output_tokens_details.thinking_tokens` (seen in the cost test).
+- Cost-estimate figures in `config/models.yaml` replaced by values measured in the cost test (15 calls, 2026-12-01).
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
 
 ## v0.1-concept (9 Dec 2025)
