@@ -49,7 +49,7 @@ models:
     provider: google
     model_id: gemini-4-argon
     api_key_env: GEMINI_API_KEY
-    max_output_tokens: 32768      # non-streaming REST ceiling; shared 1M window for input + thinking + output (checked 2026-11-23)
+    max_output_tokens: 65536      # streaming ceiling (32,768 without streaming); shared 1M window for input + thinking + output (D150)
     timeout_s: 1800
     params:
       thinkingConfig:
@@ -57,5 +57,5 @@ models:
     price_input_usd_per_m: 4      # $2/$10 introductory price ends 30 Nov 2026
     price_output_usd_per_m: 20
     pdf_tokens_per_page: 1350          # measured, 2026-12-01 (D149)
-    expected_output_tokens: 15000       # measured mean 14,200, max 21,400 (cap 32,768)
+    expected_output_tokens: 15000       # measured mean 14,200, max 21,400
     max_request_mb: 20

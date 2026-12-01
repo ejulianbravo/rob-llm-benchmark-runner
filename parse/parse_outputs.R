@@ -133,7 +133,7 @@ parse_outputs <- function(log_file = "outputs/run_log.csv", prompts_dir = "promp
   for (k in seq_len(nrow(log))) {
     r <- log[k, ]
     spec <- load_spec(r$instrument, prompts_dir)
-    body <- tryCatch(jsonlite::fromJSON(r$raw_file, simplifyVector = FALSE), error = function(e) NULL)
+    body <- read_raw_body(r$provider, r$raw_file)
     text <- if (is.null(body)) NA_character_ else response_text(r$provider, body)
     parsed <- parse_answer_json(text)
     settings <- tryCatch(jsonlite::fromJSON(r$settings), error = function(e) list())

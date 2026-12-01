@@ -53,7 +53,7 @@ run_batch <- function(instrument, model_labels = NULL, runs = 1:2,
   plan <- list()
   for (run in runs) for (m in models) for (i in seq_len(nrow(studies))) {
     s <- studies[i, ]
-    if (file.exists(raw_path(out_dir, instrument, s$study_id, m, run))) next
+    if (raw_exists(raw_path(out_dir, instrument, s$study_id, m, run))) next
     pdf <- study_pdf(data_dir, instrument, s)
     est <- estimate_call_cost(m, prompts$system, manuals, prompts$prompt, pdf, s$target_description)
     plan[[length(plan) + 1]] <- cbind(

@@ -154,3 +154,31 @@ test_that("Run log appends rows", {
   append_run_log(one_call(models$claude, out, "B"), log)
   expect_equal(nrow(utils::read.csv(log)), 2)
 })
+
+test_that("Google streaming: request uses the stream endpoint; stream saved unchanged and read back", {
+  req <- build(models$gemini, make_pdf())
+  expect_match(req$url, ":streamGenerateContent\\?alt=sse$")
+  sse <- paste0(
+    'data: {"candidates":[{"content":{"parts":[{"text":"thinking...","thought":true}],"role":"model"}}],"modelVersion":"gemini-4-argon"}\r\n\r\n',
+    'data: {"candidates":[{"content":{"parts":[{"text":"{\\"ok\\":"}],"role":"model"}}],"modelVersion":"gemini-4-argon"}\r\n\r\n',
+    'data: {"candidates":[{"content":{"parts":[{"text":"true}"}],"role":"model"},"finishReason":"STOP"}],',
+    '"usageMetadata":{"promptTokenCount":1000,"candidatesTokenCount":250,"thoughtsTokenCount":50},"modelVersion":"gemini-4-argon"}\r\n\r\n')
+  out <- withr::local_tempdir()
+  httr2::local_mocked_responses(function(req) httr2::response(
+    status_code = 200, headers = list(`Content-Type` = "text/event-stream"), body = charToRaw(sse)))
+  row <- one_call(models$gemini, out)
+  expect_equal(row$status, "ok")
+  expect_match(row$raw_file, "\\.sse$")
+  expect_identical(readBin(row$raw_file, "raw", 1e6), charToRaw(sse))
+  body <- read_raw_body("google", row$raw_file)
+  expect_equal(response_text("google", body), "{\"ok\":true}")
+  expect_equal(c(row$input_tokens, row$output_tokens, row$reasoning_tokens), c(1000, 300, 50))
+  expect_equal(row$finish_reason, "STOP")
+})
+
+test_that("A stored .json output also blocks the same Gemini call made now as .sse", {
+  out <- withr::local_tempdir()
+  old <- sub("\\.sse$", ".json", raw_path(out, "rob2", "TEST_001", models$gemini, 1))
+  dir.create(dirname(old), recursive = TRUE); writeLines("{}", old)
+  expect_error(one_call(models$gemini, out), "not overwriting")
+})

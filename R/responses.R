@@ -1,3 +1,46 @@
+# Raw files: Anthropic and OpenAI return one JSON object (saved as .json).
+# Google is called in streaming mode (server-sent events), because its output
+# limit is 65,536 tokens when streaming and 32,768 otherwise; the stream is
+# saved unchanged as .sse. read_raw_body() turns either into one parsed body.
+
+raw_ext <- function(provider) if (identical(provider, "google")) "sse" else "json"
+
+read_raw_body <- function(provider, file) {
+  if (!identical(raw_ext(provider), "sse")) {
+    return(tryCatch(jsonlite::fromJSON(file, simplifyVector = FALSE), error = function(e) NULL))
+  }
+  lines <- readLines(file, encoding = "UTF-8", warn = FALSE)
+  data <- sub("^data: ?", "", lines[startsWith(lines, "data:")])
+  chunks <- lapply(data, function(d) tryCatch(jsonlite::fromJSON(d, simplifyVector = FALSE), error = function(e) NULL))
+  chunks <- Filter(Negate(is.null), chunks)
+  if (!length(chunks)) {
+    # Not a stream (e.g. an error body): try it as plain JSON
+    return(tryCatch(jsonlite::fromJSON(file, simplifyVector = FALSE), error = function(e) NULL))
+  }
+  merge_gemini_chunks(chunks)
+}
+
+# Combine streamed chunks into the shape of a single generateContent response:
+# all parts in order; the last finish reason, usage record, model version and
+# prompt feedback seen. Nothing is changed or dropped.
+merge_gemini_chunks <- function(chunks) {
+  parts <- list(); finish <- NULL; usage <- NULL; version <- NULL; feedback <- NULL
+  for (ch in chunks) {
+    cand <- if (length(ch$candidates)) ch$candidates[[1]] else NULL
+    if (!is.null(cand$content$parts)) parts <- c(parts, cand$content$parts)
+    if (!is.null(cand$finishReason)) finish <- cand$finishReason
+    if (!is.null(ch$usageMetadata)) usage <- ch$usageMetadata
+    if (!is.null(ch$modelVersion)) version <- ch$modelVersion
+    if (!is.null(ch$promptFeedback)) feedback <- ch$promptFeedback
+  }
+  body <- list(modelVersion = version, usageMetadata = usage, promptFeedback = feedback,
+               n_chunks = length(chunks))
+  if (length(parts) || !is.null(finish)) {
+    body$candidates <- list(list(content = list(parts = parts), finishReason = finish))
+  }
+  body
+}
+
 # Read what we need from a raw response body (already parsed from JSON).
 # These functions only read; they never change or repair the response.
 # Anything missing comes back as NA.

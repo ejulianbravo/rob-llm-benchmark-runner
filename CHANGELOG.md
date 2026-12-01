@@ -24,6 +24,7 @@ All changes to the runner are recorded here. Versions are git tags.
 - `scripts/cost_test.R`: plans the cost test (one development study per instrument, all models, run 1), sends only with `--run` (or, in RStudio, `options(cost_test.run = TRUE)`) and within US$30, then reports tokens, timing, parse status and cost from returned tokens.
 - Anthropic thinking tokens now read from `output_tokens_details.thinking_tokens` (seen in the cost test).
 - Cost-estimate figures in `config/models.yaml` replaced by values measured in the cost test (15 calls, 2026-12-01).
+- Gemini is called in streaming mode (`streamGenerateContent?alt=sse`), which raises its output limit from 32,768 to 65,536 tokens; the stream is saved unchanged as `.sse` and read back by merging its chunks (`read_raw_body()`). In the cost test one Gemini answer used 21,400 tokens.
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
 
 ## v0.1-concept (9 Dec 2025)

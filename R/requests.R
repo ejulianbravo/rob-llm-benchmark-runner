@@ -18,7 +18,8 @@ FIXED_SETTINGS <- list(
   anthropic = list(endpoint = "https://api.anthropic.com/v1/messages",
                    anthropic_version = "2023-06-01"),
   openai    = list(endpoint = "https://api.openai.com/v1/responses", store = FALSE),
-  google    = list(endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent")
+  google    = list(endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse",
+                   streaming = TRUE)
 )
 
 # `key` may be NULL only when the request will not be sent (dry run); a

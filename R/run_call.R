@@ -20,15 +20,23 @@
 raw_path <- function(out_dir, instrument, study_id, model, run_number) {
   model_safe <- gsub("[^A-Za-z0-9._-]", "-", model$model_id)
   file.path(out_dir, "raw", instrument,
-            sprintf("%s__%s__%s__run%d.json", study_id, model$label, model_safe, run_number))
+            sprintf("%s__%s__%s__run%d.%s", study_id, model$label, model_safe, run_number,
+                    raw_ext(model$provider)))
+}
+
+# TRUE if this call already has a stored output, whatever its file type (calls
+# made before a provider's format changed, e.g. Gemini before streaming, are .json).
+raw_exists <- function(raw_file) {
+  stem <- sub("\\.(json|sse)$", "", raw_file)
+  any(file.exists(paste0(stem, c(".json", ".sse"))))
 }
 
 run_call <- function(study_id, instrument, model, run_number, prompt_version,
                      system, manuals, instrument_prompt, pdf_path, target,
                      out_dir = "outputs", perform = TRUE) {
   raw_file <- raw_path(out_dir, instrument, study_id, model, run_number)
-  call_id <- sub("\\.json$", "", basename(raw_file))
-  if (file.exists(raw_file)) {
+  call_id <- sub("\\.(json|sse)$", "", basename(raw_file))
+  if (raw_exists(raw_file)) {
     stop("Raw output already exists, not overwriting: ", raw_file, call. = FALSE)
   }
 
@@ -110,10 +118,10 @@ run_call <- function(study_id, instrument, model, run_number, prompt_version,
   writeBin(httr2::resp_body_raw(resp), raw_file)
   row$raw_file <- raw_file
 
-  body <- tryCatch(jsonlite::fromJSON(raw_file, simplifyVector = FALSE), error = function(e) NULL)
+  body <- read_raw_body(model$provider, raw_file)
   if (is.null(body)) {
     row$status <- "invalid_json"
-    row$error <- "Response body is not valid JSON"
+    row$error <- "Response body could not be read as JSON"
     return(c(row, empty_meta()))
   }
   row$status <- "ok"
