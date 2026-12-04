@@ -71,35 +71,38 @@ rob2_algorithm <- function(domain, a, effect = "assignment") {
     D2 = if (identical(effect, "adherence")) {
       # 2.4 and 2.5 may be NA (not applicable): NA counts like N/PN (cribsheet: "Both NA/N/PN");
       # 2.3 NA counts like Y/PY ("NA/Y/PY").
-      q <- vapply(c("2.1", "2.2", "2.3", "2.4", "2.5", "2.6"), g, "")
+      q <- g   # answers read only where the algorithm uses them
       present <- function(v) !is.na(v) && nzchar(v)
-      if (!present(q["2.1"]) || !present(q["2.2"]) || !present(q["2.4"]) || !present(q["2.5"])) return(NA)
-      aware <- !(no(q["2.1"]) && no(q["2.2"]))
-      if (aware && !present(q["2.3"])) return(NA)
-      ok23 <- yes(q["2.3"]) || identical(unname(q["2.3"]), "NA")
+      if (!present(q("2.1")) || !present(q("2.2"))) return(NA)
+      aware <- !(no(q("2.1")) && no(q("2.2")))
+      if (aware && !present(q("2.3"))) return(NA)
+      ok23 <- yes(q("2.3")) || identical(unname(q("2.3")), "NA")
       ok45 <- function(v) no(v) || identical(unname(v), "NA")
-      problem <- (aware && !ok23) || !ok45(q["2.4"]) || !ok45(q["2.5"])
+      if (!(aware && !ok23)) {          # 2.3 fine (or not asked): 2.4 and 2.5 decide
+        if (!present(q("2.4")) || !present(q("2.5"))) return(NA)
+      }
+      problem <- (aware && !ok23) || (present(q("2.4")) && !ok45(q("2.4"))) || (present(q("2.5")) && !ok45(q("2.5")))
       if (!problem) return("Low")
-      if (!need(q["2.6"])) return(NA)
-      if (yes(q["2.6"])) "Some concerns" else "High"
+      if (!need(q("2.6"))) return(NA)
+      if (yes(q("2.6"))) "Some concerns" else "High"
     } else {
-      q <- vapply(c("2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "2.7"), g, "")
-      if (!need(q["2.1"], q["2.2"], q["2.6"])) return(NA)
+      q <- g
+      if (!need(q("2.1"), q("2.2"), q("2.6"))) return(NA)
       # Part 1: effect of assignment, deviations from intended interventions
-      p1 <- if (no(q["2.1"]) && no(q["2.2"])) "Low" else {
-        if (!need(q["2.3"])) return(NA)
-        if (no(q["2.3"])) "Low" else if (ni(q["2.3"])) "Some concerns" else {
-          if (!need(q["2.4"])) return(NA)
-          if (no(q["2.4"])) "Some concerns" else {
-            if (!need(q["2.5"])) return(NA)
-            if (yes(q["2.5"])) "Some concerns" else "High"
+      p1 <- if (no(q("2.1")) && no(q("2.2"))) "Low" else {
+        if (!need(q("2.3"))) return(NA)
+        if (no(q("2.3"))) "Low" else if (ni(q("2.3"))) "Some concerns" else {
+          if (!need(q("2.4"))) return(NA)
+          if (no(q("2.4"))) "Some concerns" else {
+            if (!need(q("2.5"))) return(NA)
+            if (yes(q("2.5"))) "Some concerns" else "High"
           }
         }
       }
       # Part 2: appropriateness of the analysis
-      p2 <- if (yes(q["2.6"])) "Low" else {
-        if (!need(q["2.7"])) return(NA)
-        if (no(q["2.7"])) "Some concerns" else "High"
+      p2 <- if (yes(q("2.6"))) "Low" else {
+        if (!need(q("2.7"))) return(NA)
+        if (no(q("2.7"))) "Some concerns" else "High"
       }
       if (p1 == "High" || p2 == "High") "High" else if (p1 == "Low" && p2 == "Low") "Low" else "Some concerns"
     },
@@ -217,18 +220,18 @@ robinse_algorithm <- function(domain, a, variant = NULL) {
       NA
     },
     D3 = {
-      q <- vapply(paste0("3.", 1:7), g, "")
-      A <- if (is(q["3.1"], YES)) "Low" else if (is(q["3.1"], "NI")) "Some" else if (is(q["3.1"], NO)) {
-        if (is(q["3.2"], c(YES, "NI"))) "Some" else if (is(q["3.2"], NO)) "High" else NA } else NA
-      B <- if (is(q["3.3"], NO)) "Low" else if (is(q["3.3"], "NI")) "Some" else if (is(q["3.3"], YES)) {
-        if (is(q["3.4"], NO)) "Low" else if (is(q["3.4"], "NI")) "Some" else if (is(q["3.4"], YES)) {
-          if (is(q["3.5"], c(NO, "NI"))) "Some" else if (is(q["3.5"], YES)) "High" else NA } else NA } else NA
+      q <- g
+      A <- if (is(q("3.1"), YES)) "Low" else if (is(q("3.1"), "NI")) "Some" else if (is(q("3.1"), NO)) {
+        if (is(q("3.2"), c(YES, "NI"))) "Some" else if (is(q("3.2"), NO)) "High" else NA } else NA
+      B <- if (is(q("3.3"), NO)) "Low" else if (is(q("3.3"), "NI")) "Some" else if (is(q("3.3"), YES)) {
+        if (is(q("3.4"), NO)) "Low" else if (is(q("3.4"), "NI")) "Some" else if (is(q("3.4"), YES)) {
+          if (is(q("3.5"), c(NO, "NI"))) "Some" else if (is(q("3.5"), YES)) "High" else NA } else NA } else NA
       if (is.na(A) || is.na(B)) return(NA)
       if (A == "Low" && B == "Low") return("Low")
       if (A != "High" && B != "High") return(SC)
-      if (is(q["3.6"], YES)) return(SC)
-      if (!is(q["3.6"], c(NO, "NI"))) return(NA)
-      if (is(q["3.7"], YES)) SC else if (is(q["3.7"], "WN")) HI else if (is(q["3.7"], "SN")) VH else NA
+      if (is(q("3.6"), YES)) return(SC)
+      if (!is(q("3.6"), c(NO, "NI"))) return(NA)
+      if (is(q("3.7"), YES)) SC else if (is(q("3.7"), "WN")) HI else if (is(q("3.7"), "SN")) VH else NA
     },
     D4 = {
       q1 <- g("4.1"); q2 <- g("4.2")
@@ -236,19 +239,20 @@ robinse_algorithm <- function(domain, a, variant = NULL) {
         if (is(q2, YES)) SC else if (is(q2, c(NO, "NI"))) HI else NA } else NA
     },
     D5 = {
-      q <- vapply(paste0("5.", 1:10), g, "")
-      if (all(vapply(q[1:3], is, TRUE, YES))) return("Low")
-      if (!all(vapply(q[1:3], is, TRUE, c(YES, NO, "NI")))) return(NA)
-      ev <- function(bad) if (is(q["5.10"], YES)) SC else if (is(q["5.10"], NO)) bad else NA
-      if (is(q["5.4"], c(YES, "NI"))) {
-        if (is(q["5.5"], NO)) return(if (is(q["5.6"], "SY")) "Low" else if (is(q["5.6"], c("WY", "NI"))) SC
-                                     else if (is(q["5.6"], NO)) HI else NA)
-        if (is(q["5.5"], c("WY", "NI"))) return(ev(HI))
-        if (is(q["5.5"], "SY")) return(ev(VH))
+      q <- g
+      q13 <- c(q("5.1"), q("5.2"), q("5.3"))
+      if (all(vapply(q13, is, TRUE, YES))) return("Low")
+      if (!all(vapply(q13, is, TRUE, c(YES, NO, "NI")))) return(NA)
+      ev <- function(bad) if (is(q("5.10"), YES)) SC else if (is(q("5.10"), NO)) bad else NA
+      if (is(q("5.4"), c(YES, "NI"))) {
+        if (is(q("5.5"), NO)) return(if (is(q("5.6"), "SY")) "Low" else if (is(q("5.6"), c("WY", "NI"))) SC
+                                     else if (is(q("5.6"), NO)) HI else NA)
+        if (is(q("5.5"), c("WY", "NI"))) return(ev(HI))
+        if (is(q("5.5"), "SY")) return(ev(VH))
         return(NA)
       }
-      if (!is(q["5.4"], NO)) return(NA)
-      m <- if (is(q["5.7"], YES)) q["5.8"] else if (is(q["5.7"], NO)) q["5.9"] else return(NA)
+      if (!is(q("5.4"), NO)) return(NA)
+      m <- if (is(q("5.7"), YES)) q("5.8") else if (is(q("5.7"), NO)) q("5.9") else return(NA)
       if (is(m, YES)) SC else if (is(m, c("WN", "NI"))) ev(HI) else if (is(m, "SN")) ev(VH) else NA
     },
     D6 = {

@@ -37,6 +37,7 @@ All changes to the runner are recorded here. Versions are git tags.
 - Sample-size projection (`analysis/sample_size.R`): studies needed for a 95% CI half-width of 0.10 and 0.15 for kappa, per instrument, model and level, under the pilot's category proportions (clustered resampling of sources and studies) and equal proportions (same kappa; design effect from the first scenario); closed-form sizes for unweighted kappa (kappaSize) as a check.
 - Sensitivity analyses now run on run 1 and run 2 (Edward, D163).
 - Comments record Edward's decisions on the ROBINS-E Domain 1 gap (NI to 1.3 after WN to 1.1 treated like N/PN) and the sample-size method (D164); no change in behaviour.
+- `analysis/algorithm_paths.R`: lists every path through the RoB 2 and ROBINS-E algorithm code (255 paths) for a second person to check against the figures. The algorithms now read each answer only where they use it (no change in results; tests unchanged) and RoB 2 Domain 2 (adherence) no longer requires 2.4 and 2.5 when 2.3 already leads to 2.6, as in the cribsheet figure.
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
 
 ## v0.1-concept (9 Dec 2025)
