@@ -120,6 +120,8 @@ test_that("Full analysis runs on a simulated benchmark", {
                     "without the uniform-pattern source", "without low-resolution figure studies",
                     "unclear as intermediate (linear weights)") %in% a$subset))
   expect_true(all(c("Cochrane sources", "effect of interest stated", "model chose assignment") %in% a$subset))
+  expect_setequal(unique(a$run[a$analysis == "sensitivity"]), c("1", "2"))
+  expect_equal(unique(a$run[a$analysis %in% c("same_target", "high_risk", "per_unit")]), "1")
   expect_true(file.exists(file.path(d, "results", "agreement.csv")))
   expect_setequal(unique(a$instrument[a$analysis == "algorithm_derived"]), c("rob2", "robinse"))
   expect_setequal(unique(out$algorithm_consistency$instrument), c("rob2", "robinse"))

@@ -10,7 +10,9 @@
 #                       out_dir = "results")
 #
 # Everything is within instrument except the exploratory pooled summary.
-# Run 1 is primary; run 2 is reported alongside. Confidence intervals: cluster
+# Run 1 is primary; run 2 is reported alongside, for the primary and secondary
+# analyses and the sensitivity analyses (Edward, D163). Per-unit estimates,
+# same-target subsets and the high-risk classification use run 1. Confidence intervals: cluster
 # bootstrap (source reviews, then studies within sources), 5,000 replicates,
 # seed 20261115, percentile intervals.
 #
@@ -116,7 +118,7 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
                              tag(analysis = if (lvl %in% c("domain", "item_one", "item_c")) "primary" else "secondary",
                                  unit = "pooled", subset = "all"))))
       }
-      if (run != 1) next   # per-unit, sensitivity and subset analyses on run 1 only
+      if (run == 1) {   # per-unit and NOS secondary analyses: run 1
 
       # Per domain / item
       for (lvl in intersect(main_levels, c("domain", "app_domain", "item_one", "item_c"))) {
@@ -141,6 +143,7 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
         add(result_rows(cluster_boot(tot, stt, B, seed), instrument = inst, level = "total_stars",
                         weights = "none", model = m, run = run, analysis = "secondary", unit = "total",
                         subset = "complete studies"))
+      }
       }
 
       # Sensitivity analyses
@@ -179,6 +182,7 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
       pw$mod <- ifelse(is.na(pw$mod), if (inst == "nos") as.numeric(wc) else wc, pw$mod)
       sens(pw, "missing given the worst category")
 
+      if (run != 1) next   # same-target subsets and high-risk classification: run 1; sensitivity analyses: both runs
       # Same-target subsets (beside the main results)
       if (inst %in% c("rob2", "robinsi")) {
         add(do.call(agree, c(list(pm[pm$level == "domain" & pm$cochrane_source, ], inst, "domain", B, seed),
