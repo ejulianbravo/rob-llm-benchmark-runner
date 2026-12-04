@@ -1,10 +1,13 @@
-# One entry per model. PROVISIONAL: model IDs, settings and prices are fixed in
-# the registered protocol after the cost test (decision log D123).
+# One entry per model. Model set confirmed by Edward on 2026-12-04 after the
+# cost test (decision log D159): each provider's top tier. The IDs are fixed in
+# the registered protocol. Each is the only ID the provider lists for the model
+# (no dated snapshot and no "latest" alias offered, checked 2026-12-04); the
+# model ID returned by each call is recorded in the run log.
 #
 # params are sent unchanged: top level for Anthropic and OpenAI, inside
 # generationConfig for Google. Leave out any parameter a model does not accept
 # (e.g. temperature for claude-fable-5-2). Effort / reasoning / thinking levels
-# set to "high" for all three models: PROPOSAL, awaiting Edward.
+# set to "high" for all three models (D147).
 #
 # Cost estimate fields (used only by R/estimate_cost.R, never sent):
 #   price_*_usd_per_m       list price per million tokens (checked 2026-11-20, D123)
