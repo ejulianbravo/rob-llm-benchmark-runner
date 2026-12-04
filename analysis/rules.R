@@ -29,7 +29,7 @@
 #    Where a figure has no branch for an answer (for example NI to 1.4, 1.5,
 #    3.7 or 5.10), the result is NA. One gap is filled: in Domain 1 variant
 #    (a), the lower 1.3 box (after WN to 1.1) shows only N/PN and Y/PY; NI is
-#    treated like N/PN, as in the upper 1.3 box.
+#    treated like N/PN, as in the upper 1.3 box (Edward, D164).
 #    Domain 1 returns "Low (except for concerns about uncontrolled
 #    confounding)" where the figure does; scales.R counts it as Low.
 #    TO CHECK before freezing, by a second person against the figures.

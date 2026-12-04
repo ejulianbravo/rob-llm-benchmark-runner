@@ -36,6 +36,7 @@ All changes to the runner are recorded here. Versions are git tags.
 - ROBINS-E algorithms (`robinse_algorithm()`, from the figures in the 24 March 2024 document) and the comparison of algorithm-derived with direct domain judgements for RoB 2 and ROBINS-E (`algorithm_consistency` table; agreement of the algorithm-derived judgements with the reference). RoB 2 algorithms checked against the cribsheet figures; fixed Domain 3 (3.3 N/PN gives Low) and Domain 2 adherence (NA answers to 2.3-2.5 as in the cribsheet). On the prompt-test answers, the algorithms reproduce all 36 RoB 2 and ROBINS-E domain judgements.
 - Sample-size projection (`analysis/sample_size.R`): studies needed for a 95% CI half-width of 0.10 and 0.15 for kappa, per instrument, model and level, under the pilot's category proportions (clustered resampling of sources and studies) and equal proportions (same kappa; design effect from the first scenario); closed-form sizes for unweighted kappa (kappaSize) as a check.
 - Sensitivity analyses now run on run 1 and run 2 (Edward, D163).
+- Comments record Edward's decisions on the ROBINS-E Domain 1 gap (NI to 1.3 after WN to 1.1 treated like N/PN) and the sample-size method (D164); no change in behaviour.
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
 
 ## v0.1-concept (9 Dec 2025)

@@ -28,7 +28,9 @@
 # from pairs to studies by dividing by the number of domains per study.
 #
 # This is a planning result for a future study, not a test, and depends on the
-# pilot estimate being the true kappa.
+# pilot estimate being the true kappa. The equal scenario assumes clustering
+# widens the interval by the same factor as with the pilot's proportions
+# (method kept as is, Edward, D164).
 
 SAMPLE_SIZE_SETTINGS <- list(targets = c(0.10, 0.15), reps = 1000, seed = 20261115,
                              grid = c(10, 20, 30, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000))
