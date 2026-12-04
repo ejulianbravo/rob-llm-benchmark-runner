@@ -60,11 +60,11 @@ rob2_algorithm <- function(domain, a, effect = "assignment") {
   need <- function(...) { v <- c(...); !any(is.na(v) | v %in% c("", "NA")) }
   switch(domain,
     D1 = {
-      q1 <- g("1.1"); q2 <- g("1.2"); q3 <- g("1.3")
-      if (!need(q2, q3)) return(NA)
+      q2 <- g("1.2"); if (!need(q2)) return(NA)
       if (no(q2)) return("High")
+      q3 <- g("1.3"); if (!need(q3)) return(NA)
       if (ni(q2)) return(if (yes(q3)) "High" else "Some concerns")
-      if (!need(q1)) return(NA)
+      q1 <- g("1.1"); if (!need(q1)) return(NA)
       if (no(q1)) return("Some concerns")
       if (yes(q3)) "Some concerns" else "Low"
     },
@@ -157,8 +157,8 @@ robinse_algorithm <- function(domain, a, variant = NULL) {
       if (!is(q11, YES)) return(NA)
       q12 <- g("1.2")
       if (is(q12, c("SN", "NI"))) return(HI)
-      q13 <- g("1.3"); q15 <- g("1.5")
-      neg <- function(ok) if (is(q15, NO)) ok else if (is(q15, YES)) HI else NA
+      q13 <- g("1.3")
+      neg <- function(ok) { q15 <- g("1.5"); if (is(q15, NO)) ok else if (is(q15, YES)) HI else NA }
       if (is(q12, YES)) {
         if (is(q13, c("SN", "NI"))) return(HI)
         if (is(q13, YES)) return(neg(LOWX))
@@ -172,14 +172,17 @@ robinse_algorithm <- function(domain, a, variant = NULL) {
       }
       NA
     } else {
-      q11 <- g("1.1"); q12 <- g("1.2"); q13 <- g("1.3"); q14 <- g("1.4")
+      q11 <- g("1.1")
       if (is(q11, c("SN", "NI"))) return(HI)
-      neg <- function(ok) if (is(q14, NO)) ok else if (is(q14, YES)) HI else NA
+      neg <- function(ok) { q14 <- g("1.4"); if (is(q14, NO)) ok else if (is(q14, YES)) HI else NA }
       post <- function() {                       # controlled for post-exposure variables
+        q14 <- g("1.4")
         if (is(q14, YES)) return(VH)
         if (!is(q14, NO)) return(NA)
+        q12 <- g("1.2")
         if (is(q12, YES)) HI else if (is(q12, c("SN", "WN", "NI"))) VH else NA
       }
+      if (is(q11, YES) || is(q11, "WN")) { q13 <- g("1.3"); q12 <- if (!is(q13, YES)) g("1.2") else NA }
       if (is(q11, YES)) {
         if (is(q13, YES)) return(post())
         if (!is(q13, c(NO, "NI"))) return(NA)
