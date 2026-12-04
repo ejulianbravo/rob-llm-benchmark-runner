@@ -1,0 +1,125 @@
+# Analysis scripts, tested on simulated data only (no benchmark results exist).
+
+test_that("Agreement coefficients equal irrCAC 1.4", {
+  skip_if_not_installed("irrCAC")
+  set.seed(2)
+  lv <- c("L", "S", "H", "V")
+  for (w in c("identity", "linear", "quadratic")) {
+    r <- sample(lv, 50, TRUE, prob = c(.5, .3, .15, .05)); m <- ifelse(runif(50) < .6, r, sample(lv, 50, TRUE))
+    tb <- table(factor(r, lv), factor(m, lv)); W <- weight_matrix(4, w)
+    a <- coefficients_2r(r, m, lv, w)
+    expect_equal(unname(a["kappa"]), irrCAC::kappa2.table(tb, W)$coeff.val, tolerance = 1e-9)
+    expect_equal(unname(a["ac"]), irrCAC::gwet.ac1.table(tb, W)$coeff.val, tolerance = 1e-9)
+    expect_equal(unname(a["bp"]), irrCAC::bp2.table(tb, W)$coeff.val, tolerance = 1e-9)
+  }
+  # missing pairs dropped; exact agreement
+  a <- coefficients_2r(c("L", "H", NA, "L"), c("L", "L", "H", NA), c("L", "H"))
+  expect_equal(unname(a[c("n", "exact")]), c(2, 0.5))
+})
+
+test_that("ICC(A,1) equals irr::icc (two-way, agreement, single)", {
+  skip_if_not_installed("irr")
+  x <- c(7, 8, 9, 6, 8, 7, 9, 5); y <- c(7, 9, 9, 5, 8, 8, 8, 6)
+  expect_equal(icc_a1(x, y), irr::icc(cbind(x, y), model = "twoway", type = "agreement", unit = "single")$value,
+               tolerance = 1e-9)
+})
+
+test_that("Cluster bootstrap is reproducible and resamples whole studies", {
+  d <- data.frame(source_id = rep(c("A", "B", "C"), each = 4), study_id = rep(paste0("S", 1:6), each = 2),
+                  ref = rep(c("L", "H"), 6), mod = c(rep(c("L", "H"), 4), rep("L", 4)))
+  st <- function(x) c(exact = mean(x$ref == x$mod), n = nrow(x))
+  a <- cluster_boot(d, st, B = 50, seed = 7); b <- cluster_boot(d, st, B = 50, seed = 7)
+  expect_identical(a, b)
+  expect_equal(a$estimate[1], 10 / 12)
+  expect_true(all(a$ci_low <= a$estimate | a$statistic == "n"))
+})
+
+test_that("Overall rules match the dataset's rules", {
+  expect_equal(overall_from_domains(c("Low", "Some concerns", "Low"), "rob2"), "Some concerns")
+  expect_equal(overall_from_domains(c("Low", "Low"), "rob2"), "Low")
+  expect_equal(overall_from_domains(c("Low", "High", "Some concerns"), "rob2"), "High")
+  expect_equal(overall_from_domains(c("Moderate", "No information"), "robinsi"), NA_character_)
+  expect_equal(overall_from_domains(c("Serious", "No information"), "robinsi"), "Serious")
+  expect_equal(overall_from_domains(c("Low", "Moderate"), "robinsi"), "Moderate")
+  expect_equal(overall_from_domains(c("Some concerns", "Very high", "High"), "robinse"), "Very high")
+  expect_equal(overall_from_domains(c("Low", "Unclear", "Low"), "probast"), "Unclear")
+  expect_equal(overall_from_domains(c("Low", NA), "probast"), NA_character_)
+})
+
+test_that("RoB 2 algorithms give the expected judgements", {
+  A <- function(...) c(...)
+  expect_equal(rob2_algorithm("D1", A("1.1" = "Y", "1.2" = "Y", "1.3" = "N")), "Low")
+  expect_equal(rob2_algorithm("D1", A("1.1" = "Y", "1.2" = "PY", "1.3" = "PY")), "Some concerns")
+  expect_equal(rob2_algorithm("D1", A("1.1" = "N", "1.2" = "Y", "1.3" = "N")), "Some concerns")
+  expect_equal(rob2_algorithm("D1", A("1.1" = "Y", "1.2" = "NI", "1.3" = "Y")), "High")
+  expect_equal(rob2_algorithm("D1", A("1.1" = "Y", "1.2" = "N", "1.3" = "N")), "High")
+  # D2 assignment
+  expect_equal(rob2_algorithm("D2", A("2.1" = "N", "2.2" = "N", "2.6" = "Y")), "Low")
+  expect_equal(rob2_algorithm("D2", A("2.1" = "Y", "2.2" = "Y", "2.3" = "Y", "2.4" = "Y", "2.5" = "N", "2.6" = "Y")), "High")
+  expect_equal(rob2_algorithm("D2", A("2.1" = "Y", "2.2" = "N", "2.3" = "N", "2.6" = "N", "2.7" = "N")), "Some concerns")
+  expect_equal(rob2_algorithm("D2", A("2.1" = "N", "2.2" = "N", "2.6" = "PN", "2.7" = "PY")), "High")
+  # D2 adherence
+  expect_equal(rob2_algorithm("D2", A("2.1" = "N", "2.2" = "N", "2.4" = "N", "2.5" = "N"), "adherence"), "Low")
+  expect_equal(rob2_algorithm("D2", A("2.1" = "N", "2.2" = "N", "2.4" = "N", "2.5" = "Y", "2.6" = "Y"), "adherence"), "Some concerns")
+  expect_equal(rob2_algorithm("D2", A("2.1" = "N", "2.2" = "N", "2.4" = "N", "2.5" = "Y", "2.6" = "N"), "adherence"), "High")
+  # D3
+  expect_equal(rob2_algorithm("D3", A("3.1" = "Y")), "Low")
+  expect_equal(rob2_algorithm("D3", A("3.1" = "N", "3.2" = "N", "3.3" = "N")), "Some concerns")
+  expect_equal(rob2_algorithm("D3", A("3.1" = "N", "3.2" = "N", "3.3" = "Y", "3.4" = "PY")), "High")
+  # D4
+  expect_equal(rob2_algorithm("D4", A("4.1" = "Y", "4.2" = "N")), "High")
+  expect_equal(rob2_algorithm("D4", A("4.1" = "N", "4.2" = "N", "4.3" = "N")), "Low")
+  expect_equal(rob2_algorithm("D4", A("4.1" = "N", "4.2" = "NI", "4.3" = "N")), "Some concerns")
+  expect_equal(rob2_algorithm("D4", A("4.1" = "N", "4.2" = "N", "4.3" = "Y", "4.4" = "Y", "4.5" = "N")), "Some concerns")
+  expect_equal(rob2_algorithm("D4", A("4.1" = "N", "4.2" = "N", "4.3" = "Y", "4.4" = "Y", "4.5" = "Y")), "High")
+  # D5
+  expect_equal(rob2_algorithm("D5", A("5.1" = "Y", "5.2" = "N", "5.3" = "N")), "Low")
+  expect_equal(rob2_algorithm("D5", A("5.1" = "N", "5.2" = "N", "5.3" = "N")), "Some concerns")
+  expect_equal(rob2_algorithm("D5", A("5.1" = "Y", "5.2" = "PY", "5.3" = "N")), "High")
+  # an answer the algorithm needs is missing
+  expect_true(is.na(rob2_algorithm("D1", A("1.1" = "Y", "1.3" = "N"))))
+})
+
+test_that("Scales: text mapped to categories; out-of-range values missing", {
+  expect_equal(to_scale(c(" low", "Some Concerns", "moderate", NA), "rob2"), c("Low", "Some concerns", NA, NA))
+  expect_equal(to_scale("Low (except for concerns about uncontrolled confounding)", "robinse"), "Low")
+  expect_equal(to_scale("No information", "robinsi"), "No information")
+  expect_equal(to_stars(c("1", "2", "0.5", "x"), 1), c(1, NA, NA, NA))
+  expect_equal(worst_case(c("Low", "High", "Some concerns"), c("Low", "Some concerns", "High"), TRUE),
+               c("High", "Low", "Low"))
+})
+
+test_that("Full analysis runs on a simulated benchmark", {
+  d <- withr::local_tempdir()
+  tabs <- simulate_benchmark(d, seed = 3)
+  s <- ANALYSIS_SETTINGS; s$B <- 10
+  out <- run_analysis(d, tabs, out_dir = file.path(d, "results"), settings = s)
+  a <- out$agreement
+  # primary analysis present for every model and instrument, run 1 and 2
+  pr <- a[a$analysis == "primary" & a$statistic == "kappa", ]
+  expect_equal(nrow(pr), 3 * 2 * (4 + 2))   # 4 instruments x 1 level + NOS x 2 levels
+  expect_true(all(pr$weights[pr$instrument %in% c("rob2", "robinsi", "robinse")] == "linear"))
+  expect_true(all(pr$weights[pr$instrument == "probast"] == "identity"))
+  expect_setequal(unique(pr$level[pr$instrument == "nos"]), c("item_one", "item_c"))
+  # ROBINS-I: the "No information" pair is left out
+  ri <- a[a$analysis == "primary" & a$instrument == "robinsi" & a$statistic == "kappa" & a$run == 1, ]
+  expect_true(all(ri$n_pairs <= 209))
+  # Gemini run 1 has one unreadable output: its ratings are missing
+  ms <- out$missing
+  expect_equal(ms$outputs_missing_or_unreadable[ms$model == "gemini" & ms$run == 1 & ms$instrument == "rob2"], 1)
+  expect_equal(ms$missing[ms$model == "claude" & ms$run == 1 & ms$instrument == "rob2"], 0)
+  expect_equal(ms$low_except_confounding[ms$instrument == "robinse" & ms$model == "claude" & ms$run == 1], 1)
+  # analyses that must exist
+  for (an in c("per_unit", "secondary", "sensitivity", "same_target", "high_risk", "run_to_run",
+               "algorithm_derived", "exploratory_pooled")) expect_true(an %in% a$analysis, info = an)
+  expect_true(all(c("reference calculated overall", "quadratic weights", "missing counted as disagreement",
+                    "missing given the worst category", "without the >=7-star source",
+                    "without the uniform-pattern source", "without low-resolution figure studies",
+                    "unclear as intermediate (linear weights)") %in% a$subset))
+  expect_true(all(c("Cochrane sources", "effect of interest stated", "model chose assignment") %in% a$subset))
+  expect_true(file.exists(file.path(d, "results", "agreement.csv")))
+  # review sample: 6 studies per instrument, reproducible
+  rs1 <- review_sample(out$pairs); rs2 <- review_sample(out$pairs)
+  expect_identical(rs1, rs2)
+  expect_true(all(table(rs1$instrument) == 6))
+})

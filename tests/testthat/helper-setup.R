@@ -2,7 +2,8 @@
 
 root <- normalizePath(file.path(testthat::test_path(), "..", ".."))
 for (f in c(list.files(file.path(root, "R"), full.names = TRUE),
-            list.files(file.path(root, "parse"), full.names = TRUE))) source(f)
+            list.files(file.path(root, "parse"), full.names = TRUE),
+            list.files(file.path(root, "analysis"), full.names = TRUE))) source(f)
 
 models <- yaml::read_yaml(file.path(root, "config", "models.yaml"))$models
 names(models) <- vapply(models, `[[`, "", "label")

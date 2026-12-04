@@ -32,6 +32,7 @@ All changes to the runner are recorded here. Versions are git tags.
 - `scripts/prompt_test.R`: runs prompts 0.2 on the five development studies with all three models (run 1), writing to `outputs/prompt-0.2/` so the cost-test outputs stay as they are; then parses, runs the quotation check and prints the confounding-domain tables. Sends only with `--run` (or `options(prompt_test.run = TRUE)` in RStudio), within US$25.
 - Quotation check: a leading table or figure label ("Table 2", "Figure 1") is also tried removed for the exact match, since the prompt asks for the label and the text layer does not put it next to the row. In the prompt test, 19 more quotations matched exactly; no level got worse.
 - Model set confirmed (gpt-6.2-astra, claude-fable-5-2, gemini-4-argon); "provisional" removed from the config and CLAUDE.md.
+- Analysis script (draft, not frozen): `analysis/scales.R` (category scales and mapping), `analysis/agreement.R` (kappa, AC1/AC2, Brennan-Prediger, exact agreement, ICC(A,1); cluster bootstrap), `analysis/rules.R` (overall rules as in the dataset; RoB 2 algorithms), `analysis/prepare.R` (reference and model tables to pairs), `analysis/run_analysis.R` (all prespecified analyses; disagreement-review sample; signalling-question agreement). Coefficients checked against irrCAC 1.4 and irr. Tested on a simulated benchmark only. Not yet included: ROBINS-E algorithms, sample-size projection.
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
 
 ## v0.1-concept (9 Dec 2025)
