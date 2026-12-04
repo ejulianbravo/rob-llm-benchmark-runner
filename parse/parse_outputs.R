@@ -49,6 +49,24 @@ answer_row <- function(ans, spec) {
     if (is.na(out[[paste0("choice_", ch$id)]])) issues <- c(issues, paste0("missing_choice_", ch$id))
   }
 
+  if (!is.null(spec$confounders)) {
+    cd <- ans$confounding_domains
+    if (is.null(cd)) {
+      out$confounding_domains <- NA_character_
+      out$n_confounding_domains <- NA_integer_
+      issues <- c(issues, "missing_confounding_domains")
+    } else {
+      nm <- vapply(cd, function(x) val_chr(x$domain), "")
+      ct <- vapply(cd, function(x) val_chr(x$controlled), "")
+      # kept as written, as "domain [controlled]; domain [controlled]"
+      out$confounding_domains <- paste(sprintf("%s [%s]", nm, ct), collapse = "; ")
+      out$n_confounding_domains <- length(cd)
+      if (any(is.na(ct) | !ct %in% unlist(spec$confounders$controlled_options))) {
+        issues <- c(issues, "unexpected_confounding_controlled")
+      }
+    }
+  }
+
   if (identical(spec$unit, "item")) {
     got <- ans$items %||% list()
     by_id <- stats::setNames(got, vapply(got, function(x) val_chr(x$item), ""))

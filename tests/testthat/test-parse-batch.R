@@ -215,3 +215,30 @@ test_that("NOS choices: side-by-side table, coding sheet and choice-by-star coun
   expect_false(any(tab$item == "OE2" & tab$model_label == "claude" & tab$star_matched == "missing"))
   expect_equal(sum(tab$item %in% c("OE2", "OE3") & tab$model_label == "claude"), 2)  # N1 only; N2 is case-control
 })
+
+test_that("ROBINS: confounding domains in the output format, parsed, and shown side by side", {
+  spec <- load_spec("robinsi", file.path(root, "prompts"))
+  expect_match(render_output_format(spec), '"confounding_domains": [{"domain"', fixed = TRUE)
+  expect_false(grepl("confounding_domains", render_output_format(load_spec("rob2", file.path(root, "prompts")))))
+  ans <- list(instrument = "robins-i", effect_of_interest = "assignment",
+              confounding_domains = list(list(domain = "age", controlled = "yes"),
+                                         list(domain = "comorbidity", controlled = "maybe")),
+              domains = list(), overall = "Serious")
+  r <- answer_row(ans, spec)
+  expect_equal(r$row$confounding_domains, "age [yes]; comorbidity [maybe]")
+  expect_equal(r$row$n_confounding_domains, 2)
+  expect_true("unexpected_confounding_controlled" %in% r$issues)
+  r2 <- answer_row(list(effect_of_interest = "assignment", domains = list(), overall = "Low"), spec)
+  expect_true("missing_confounding_domains" %in% r2$issues)
+
+  source(file.path(root, "analysis", "confounders.R"), local = TRUE)
+  tab <- data.frame(study_id = c("R1", "R1"), model_label = c("claude", "gpt"), run_number = 1,
+                    d1 = c("Moderate", "Serious"), confounding_domains = c("age [yes]", "age [yes]; severity [no]"),
+                    n_confounding_domains = c(1, 2), stringsAsFactors = FALSE)
+  w <- confounders_wide(tab)
+  expect_equal(w$reviewers, "not reported"); expect_equal(w$gpt_n, 2); expect_equal(w$claude_d1, "Moderate")
+  rev <- confounders_reviewer_template("R1"); rev$confounding_domains <- "age; severity"
+  s <- confounders_coding_sheet(tab, rev)
+  expect_true(all(is.na(s$list_match)))
+  expect_equal(confounders_coding_sheet(tab)$list_match, c("not_reported", "not_reported"))
+})

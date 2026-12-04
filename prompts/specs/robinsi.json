@@ -106,5 +106,12 @@
     "7.3"
    ]
   }
- ]
+ ],
+ "confounders": {
+  "controlled_options": [
+   "yes",
+   "no",
+   "unclear"
+  ]
+ }
 }

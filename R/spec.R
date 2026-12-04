@@ -51,7 +51,11 @@ render_output_format <- function(spec) {
     if (!is.null(spec$applicability)) {
       overall <- paste0(overall, sprintf(',\n  "overall_applicability": "%s"', opts(spec$applicability$options)))
     }
-    body <- c("{", sprintf('  "instrument": "%s",', spec$instrument), top,
+    conf <- if (!is.null(spec$confounders)) {
+      sprintf('  "confounding_domains": [{"domain": "<confounding domain>", "controlled": "%s"}],',
+              opts(spec$confounders$controlled_options))
+    } else character()
+    body <- c("{", sprintf('  "instrument": "%s",', spec$instrument), top, conf,
               '  "domains": [', paste(doms, collapse = ",\n"), "  ],", overall, "}")
     var_notes <- unlist(lapply(spec$domains, function(d) {
       if (is.null(d$variants)) return(NULL)
@@ -66,6 +70,7 @@ render_output_format <- function(spec) {
       sprintf("Domain judgements: %s.", opts(spec$judgement_options)),
       sprintf("Overall judgement: %s.", opts(spec$overall_options)),
       var_notes,
+      if (!is.null(spec$confounders)) "confounding_domains: one entry per confounding domain you treat as important for this result; \"controlled\" says whether the study's analysis controlled for it (yes, no, or unclear if the report does not say). Use an empty list only if you judge that no confounding domain is important.",
       "Give every domain, in this order, with only the questions of the variant used."
     )
   }

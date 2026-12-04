@@ -5,6 +5,8 @@ Task: assess the risk of bias of the result named in the assessment target, usin
 
 The assessment target, given after the study report, names the exposure and outcome (the result to assess). Choose the variant of Domain 1 and Domain 2 that the ROBINS-E guidance requires for this study, and record it in "variant".
 
+Before the domains, list the confounding domains you treat as important for this result, as the ROBINS-E documents ask reviewers to do before assessing, and say for each whether the study's analysis controlled for it. Record them in "confounding_domains" and use this list when answering Domain 1.
+
 For each of the 7 domains: first quote the passages of the report that bear on the domain, then answer the signalling questions, then give the domain judgement following the ROBINS-E algorithms. Then give the overall judgement.
 
 {{OUTPUT_FORMAT}}
