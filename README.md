@@ -65,9 +65,9 @@ concept/    the original concept notebook (tag v0.1-concept)
 
 ## Analysis
 
-`analysis/run_analysis.R` runs the prespecified analysis on the parsed model tables and the frozen reference tables (agreement with cluster-bootstrap CIs, sensitivity analyses, same-target subsets, high-risk classification, run-to-run agreement, the disagreement-review sample). It has been tested only on simulated data (`tests/testthat/helper-simulate.R`). Not yet included: the sample-size projection.
+`analysis/run_analysis.R` runs the prespecified analysis on the parsed model tables and the frozen reference tables (agreement with cluster-bootstrap CIs, sensitivity analyses, same-target subsets, high-risk classification, run-to-run agreement, the disagreement-review sample). It has been tested only on simulated data (`tests/testthat/helper-simulate.R`). The sample-size projection is in `analysis/sample_size.R` (`sample_size_projection(out$pairs)`; about 25 minutes with 1,000 replicates).
 
-R packages: httr2, jsonlite, yaml, digest, base64enc, pdftools, testthat, withr; for the analysis tests, irrCAC (1.4) and irr.
+R packages: httr2, jsonlite, yaml, digest, base64enc, pdftools, testthat, withr; for the analysis, irrCAC (1.4), irr and kappaSize.
 
 ## Not committed
 

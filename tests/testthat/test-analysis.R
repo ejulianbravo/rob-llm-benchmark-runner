@@ -180,3 +180,21 @@ test_that("ROBINS-E algorithms follow the figures in the 2024 document", {
   # no branch for NI to 1.4
   expect_true(is.na(robinse_algorithm("D1", A("1.1" = "Y", "1.3" = "N", "1.2" = "Y", "1.4" = "NI"), "a")))
 })
+
+test_that("Sample-size projection runs and the equal-proportions table keeps kappa", {
+  for (wt in c("identity", "linear", "quadratic")) {
+    P <- 0.55 * diag(1 / 3, 3) + 0.45 / 9
+    expect_equal(kappa_from_table(P, weight_matrix(3, wt)), 0.55)
+  }
+  d <- withr::local_tempdir()
+  tabs <- simulate_benchmark(d, seed = 4)
+  s <- ANALYSIS_SETTINGS; s$B <- 2
+  out <- run_analysis(d, tabs, settings = s)
+  ss <- SAMPLE_SIZE_SETTINGS; ss$reps <- 30; ss$grid <- c(10, 30, 100, 300)
+  r <- sample_size_projection(out$pairs[out$pairs$instrument == "rob2", ], models = "claude", settings = ss)
+  # 2 levels x 2 targets, or one note row for a level whose pilot kappa is not positive
+  expect_true(nrow(r) %in% c(3, 4))
+  expect_true(all(r$design_effect >= 1, na.rm = TRUE))
+  if (!is.null(r$note)) expect_true(all(r$kappa[!is.na(r$note)] <= 0))
+  expect_true(all(r$studies_observed[r$target_halfwidth == 0.10] >= r$studies_observed[r$target_halfwidth == 0.15], na.rm = TRUE))
+})

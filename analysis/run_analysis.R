@@ -25,8 +25,7 @@
 # answer: pairs with it on either side are left out of the statistics and
 # counted separately.
 #
-# NOT YET INCLUDED (to add before freezing): the sample-size projection
-# (separate simulation script).
+# The sample-size projection is in sample_size.R.
 # Training cut-off years in ANALYSIS_SETTINGS are to be checked (Gemini 4
 # Argon's is not filled in).
 
