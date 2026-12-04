@@ -62,9 +62,12 @@ test_that("RoB 2 algorithms give the expected judgements", {
   expect_equal(rob2_algorithm("D2", A("2.1" = "N", "2.2" = "N", "2.4" = "N", "2.5" = "N"), "adherence"), "Low")
   expect_equal(rob2_algorithm("D2", A("2.1" = "N", "2.2" = "N", "2.4" = "N", "2.5" = "Y", "2.6" = "Y"), "adherence"), "Some concerns")
   expect_equal(rob2_algorithm("D2", A("2.1" = "N", "2.2" = "N", "2.4" = "N", "2.5" = "Y", "2.6" = "N"), "adherence"), "High")
+  expect_equal(rob2_algorithm("D2", A("2.1" = "N", "2.2" = "N", "2.4" = "NA", "2.5" = "NA"), "adherence"), "Low")
+  expect_equal(rob2_algorithm("D2", A("2.1" = "Y", "2.2" = "N", "2.3" = "N", "2.4" = "N", "2.5" = "N", "2.6" = "N"), "adherence"), "High")
   # D3
   expect_equal(rob2_algorithm("D3", A("3.1" = "Y")), "Low")
-  expect_equal(rob2_algorithm("D3", A("3.1" = "N", "3.2" = "N", "3.3" = "N")), "Some concerns")
+  expect_equal(rob2_algorithm("D3", A("3.1" = "N", "3.2" = "N", "3.3" = "N")), "Low")
+  expect_equal(rob2_algorithm("D3", A("3.1" = "N", "3.2" = "N", "3.3" = "Y", "3.4" = "N")), "Some concerns")
   expect_equal(rob2_algorithm("D3", A("3.1" = "N", "3.2" = "N", "3.3" = "Y", "3.4" = "PY")), "High")
   # D4
   expect_equal(rob2_algorithm("D4", A("4.1" = "Y", "4.2" = "N")), "High")
@@ -118,8 +121,62 @@ test_that("Full analysis runs on a simulated benchmark", {
                     "unclear as intermediate (linear weights)") %in% a$subset))
   expect_true(all(c("Cochrane sources", "effect of interest stated", "model chose assignment") %in% a$subset))
   expect_true(file.exists(file.path(d, "results", "agreement.csv")))
+  expect_setequal(unique(a$instrument[a$analysis == "algorithm_derived"]), c("rob2", "robinse"))
+  expect_setequal(unique(out$algorithm_consistency$instrument), c("rob2", "robinse"))
   # review sample: 6 studies per instrument, reproducible
   rs1 <- review_sample(out$pairs); rs2 <- review_sample(out$pairs)
   expect_identical(rs1, rs2)
   expect_true(all(table(rs1$instrument) == 6))
+})
+
+test_that("ROBINS-E algorithms follow the figures in the 2024 document", {
+  A <- function(...) c(...)
+  # Domain 1, variant (a)
+  expect_equal(robinse_algorithm("D1", A("1.1" = "Y", "1.3" = "N", "1.2" = "PY", "1.4" = "N"), "a"),
+               "Low (except for concerns about uncontrolled confounding)")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "Y", "1.3" = "N", "1.2" = "WN", "1.4" = "N"), "a"), "Some concerns")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "Y", "1.3" = "N", "1.2" = "Y", "1.4" = "PY"), "a"), "High")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "SN"), "a"), "High")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "WN", "1.3" = "N", "1.2" = "WN", "1.4" = "N"), "a"), "Some concerns")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "Y", "1.3" = "Y", "1.4" = "Y"), "a"), "Very high")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "Y", "1.3" = "Y", "1.4" = "N", "1.2" = "Y"), "a"), "High")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "Y", "1.3" = "Y", "1.4" = "N", "1.2" = "WN"), "a"), "Very high")
+  # Domain 1, variant (b)
+  expect_equal(robinse_algorithm("D1", A("1.1" = "Y", "1.2" = "Y", "1.3" = "Y", "1.5" = "N"), "b"),
+               "Low (except for concerns about uncontrolled confounding)")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "Y", "1.2" = "WN", "1.3" = "WN", "1.5" = "N"), "b"), "Some concerns")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "N", "1.4" = "N", "1.5" = "N"), "b"), "High")
+  expect_equal(robinse_algorithm("D1", A("1.1" = "NI", "1.4" = "Y"), "b"), "Very high")
+  # Domain 2
+  expect_equal(robinse_algorithm("D2", A("2.1" = "Y", "2.2" = "N")), "Low")
+  expect_equal(robinse_algorithm("D2", A("2.1" = "Y", "2.2" = "WY", "2.3" = "N", "2.4" = "N")), "Low")
+  expect_equal(robinse_algorithm("D2", A("2.1" = "Y", "2.2" = "SY", "2.3" = "N", "2.4" = "WY")), "High")
+  expect_equal(robinse_algorithm("D2", A("2.1" = "WN", "2.2" = "N")), "Some concerns")
+  expect_equal(robinse_algorithm("D2", A("2.1" = "SN", "2.2" = "SY")), "Very high")
+  expect_equal(robinse_algorithm("D2", A("2.1" = "Y", "2.2" = "SY", "2.3" = "SY")), "Very high")
+  # Domain 3
+  expect_equal(robinse_algorithm("D3", A("3.1" = "Y", "3.3" = "N")), "Low")
+  expect_equal(robinse_algorithm("D3", A("3.1" = "NI", "3.3" = "N")), "Some concerns")
+  expect_equal(robinse_algorithm("D3", A("3.1" = "N", "3.2" = "N", "3.3" = "N", "3.6" = "N", "3.7" = "SN")), "Very high")
+  expect_equal(robinse_algorithm("D3", A("3.1" = "Y", "3.3" = "Y", "3.4" = "Y", "3.5" = "Y", "3.6" = "PY")), "Some concerns")
+  # Domain 4
+  expect_equal(robinse_algorithm("D4", A("4.1" = "N")), "Low")
+  expect_equal(robinse_algorithm("D4", A("4.1" = "Y", "4.2" = "NI")), "High")
+  # Domain 5
+  expect_equal(robinse_algorithm("D5", A("5.1" = "Y", "5.2" = "Y", "5.3" = "PY")), "Low")
+  expect_equal(robinse_algorithm("D5", A("5.1" = "N", "5.2" = "Y", "5.3" = "Y", "5.4" = "Y", "5.5" = "N", "5.6" = "SY")), "Low")
+  expect_equal(robinse_algorithm("D5", A("5.1" = "N", "5.2" = "Y", "5.3" = "Y", "5.4" = "Y", "5.5" = "SY", "5.10" = "N")), "Very high")
+  expect_equal(robinse_algorithm("D5", A("5.1" = "N", "5.2" = "Y", "5.3" = "Y", "5.4" = "N", "5.7" = "Y", "5.8" = "Y")), "Some concerns")
+  expect_equal(robinse_algorithm("D5", A("5.1" = "N", "5.2" = "Y", "5.3" = "Y", "5.4" = "N", "5.7" = "N", "5.9" = "WN", "5.10" = "N")), "High")
+  # Domain 6
+  expect_equal(robinse_algorithm("D6", A("6.1" = "N", "6.2" = "Y", "6.3" = "N")), "Low")
+  expect_equal(robinse_algorithm("D6", A("6.1" = "NI", "6.2" = "Y", "6.3" = "N")), "Some concerns")
+  expect_equal(robinse_algorithm("D6", A("6.1" = "PY")), "High")
+  # Domain 7
+  expect_equal(robinse_algorithm("D7", A("7.1" = "N", "7.2" = "N", "7.3" = "N", "7.4" = "PN", "7.5" = "N")), "Low")
+  expect_equal(robinse_algorithm("D7", A("7.1" = "NI", "7.2" = "NI", "7.3" = "N", "7.4" = "PN", "7.5" = "N")), "Some concerns")
+  expect_equal(robinse_algorithm("D7", A("7.1" = "N", "7.2" = "Y", "7.3" = "Y", "7.4" = "PN", "7.5" = "N")), "High")
+  expect_equal(robinse_algorithm("D7", A("7.1" = "N", "7.2" = "Y", "7.3" = "Y", "7.4" = "PY", "7.5" = "N")), "Very high")
+  # no branch for NI to 1.4
+  expect_true(is.na(robinse_algorithm("D1", A("1.1" = "Y", "1.3" = "N", "1.2" = "Y", "1.4" = "NI"), "a")))
 })

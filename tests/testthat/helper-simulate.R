@@ -58,7 +58,13 @@ simulate_benchmark <- function(dir, seed = 1, n = 30) {
                 "4_1", "4_2", "4_3", "4_4", "4_5", "5_1", "5_2", "5_3")
         for (q in qs) x[[paste0("q", q)]] <- sample(c("Y", "PY", "PN", "N", "NI"), n, TRUE)
       }
-      if (inst == "robinse") x$d1[2] <- "Low (except for concerns about uncontrolled confounding)"
+      if (inst == "robinse") {
+        x$d1[2] <- "Low (except for concerns about uncontrolled confounding)"
+        x$d1_variant <- sample(c("a", "b"), n, TRUE)
+        for (q in c(paste0("1_", 1:5), paste0("2_", 1:4), paste0("3_", 1:7), "4_1", "4_2", paste0("5_", 1:10),
+                    paste0("6_", 1:3), paste0("7_", 1:5)))
+          x[[paste0("q", q)]] <- sample(c("Y", "PY", "PN", "N", "NI", "WN", "SN", "WY", "SY"), n, TRUE)
+      }
       x$parse_status[3] <- if (m == "gemini" && run == 1) "unreadable" else "read"
       rows[[length(rows) + 1]] <- x
     }

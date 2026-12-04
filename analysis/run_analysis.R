@@ -25,8 +25,8 @@
 # answer: pairs with it on either side are left out of the statistics and
 # counted separately.
 #
-# NOT YET INCLUDED (to add before freezing): ROBINS-E algorithm-derived domain
-# judgements (rules.R); the sample-size projection (separate simulation script).
+# NOT YET INCLUDED (to add before freezing): the sample-size projection
+# (separate simulation script).
 # Training cut-off years in ANALYSIS_SETTINGS are to be checked (Gemini 4
 # Argon's is not filled in).
 
@@ -275,36 +275,56 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
       }
     }
 
-    # RoB 2: direct domain judgements vs the algorithm applied to the model's answers
-    if (inst == "rob2") {
+    # RoB 2 and ROBINS-E: direct domain judgements vs the official algorithm
+    # applied to the model's own signalling answers
+    if (inst %in% c("rob2", "robinse")) {
+      nd <- length(SCALES[[inst]]$domains)
       for (k in seq_len(nrow(mod))) {
         r <- mod[k, ]
         if (!identical(r$parse_status, "read")) next
-        eff <- if (is.null(r$effect_of_interest) || is.na(r$effect_of_interest)) "assignment" else r$effect_of_interest
-        for (d in 1:5) {
+        for (d in seq_len(nd)) {
           qc <- grep(sprintf("^q%d_", d), names(mod), value = TRUE)
           a <- stats::setNames(as.character(unlist(r[qc])), sub("_", ".", sub("^q", "", qc)))
-          alg <- rob2_algorithm(paste0("D", d), a, eff)
+          a <- a[!is.na(a) & nzchar(a)]
+          alg <- if (inst == "rob2") {
+            eff <- if (is.null(r$effect_of_interest) || is.na(r$effect_of_interest)) "assignment" else r$effect_of_interest
+            rob2_algorithm(paste0("D", d), a, eff)
+          } else {
+            v <- if (d == 1 && !is.null(r$d1_variant)) r$d1_variant else NULL
+            robinse_algorithm(paste0("D", d), a, v)
+          }
           other$algorithm[[length(other$algorithm) + 1]] <- data.frame(
             instrument = inst, study_id = r$study_id, model = r$model_label, run = r$run_number,
-            domain = paste0("D", d), direct = to_scale(r[[paste0("d", d)]], inst), algorithm = alg)
+            domain = paste0("D", d), direct = to_scale(r[[paste0("d", d)]], inst),
+            algorithm = to_scale(alg, inst), stringsAsFactors = FALSE)
         }
       }
     }
   }
 
-  # Agreement of the algorithm-derived domain judgements with the reference,
-  # beside the direct judgements (RoB 2), run 1
+  # Algorithm-derived domain judgements (RoB 2, ROBINS-E), run 1: how often they
+  # equal the model's direct judgements, and their agreement with the reference
+  # beside the direct judgements.
   if (length(other$algorithm)) {
-    alg <- do.call(rbind, other$algorithm)
-    P2 <- all_pairs$rob2[all_pairs$rob2$level == "domain" & all_pairs$rob2$run_number == 1, ]
-    P2$alg <- alg$algorithm[match(paste(P2$study_id, P2$model_label, 1, toupper(P2$unit)),
-                                  paste(alg$study_id, alg$model, alg$run, alg$domain))]
-    for (m in settings$models) {
-      pa <- P2[P2$model_label == m, ]; pa$mod <- pa$alg
-      add(do.call(agree, c(list(pa, "rob2", "domain", B, seed),
-                           list(model = m, run = 1, analysis = "algorithm_derived", unit = "pooled", subset = "all"))))
+    alg <- bind_fill(other$algorithm)
+    other$algorithm_consistency <- do.call(rbind, lapply(split(alg, list(alg$instrument, alg$model, alg$run), drop = TRUE), function(x) {
+      cc <- !is.na(x$direct) & !is.na(x$algorithm)
+      data.frame(instrument = x$instrument[1], model = x$model[1], run = x$run[1],
+                 n_domains = nrow(x), n_algorithm_missing = sum(is.na(x$algorithm)),
+                 direct_equals_algorithm = if (any(cc)) mean(x$direct[cc] == x$algorithm[cc]) else NA)
+    }))
+    for (inst in intersect(c("rob2", "robinse"), unique(alg$instrument))) {
+      P2 <- all_pairs[[inst]]
+      P2 <- P2[P2$level == "domain" & P2$run_number == 1, ]
+      P2$alg <- alg$algorithm[match(paste(inst, P2$study_id, P2$model_label, 1, toupper(P2$unit)),
+                                    paste(alg$instrument, alg$study_id, alg$model, alg$run, alg$domain))]
+      for (m in settings$models) {
+        pa <- P2[P2$model_label == m, ]; pa$mod <- pa$alg
+        add(do.call(agree, c(list(pa, inst, "domain", B, seed),
+                             list(model = m, run = 1, analysis = "algorithm_derived", unit = "pooled", subset = "all"))))
+      }
     }
+    other$algorithm <- alg
   }
 
   # Exploratory: pooled across instruments (strata = instrument in the bootstrap)
@@ -332,7 +352,7 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
   }
 
   results <- bind_fill(R)
-  tables <- lapply(other, bind_fill)
+  tables <- lapply(other, function(x) if (is.data.frame(x)) x else bind_fill(x))
   out <- c(list(agreement = results), tables, list(pairs = bind_fill(lapply(all_pairs, function(p) {
     p$ref <- as.character(p$ref); p$mod <- as.character(p$mod); p }))))
   if (!is.null(out_dir)) {
