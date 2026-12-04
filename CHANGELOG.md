@@ -29,6 +29,7 @@ All changes to the runner are recorded here. Versions are git tags.
 - Prompts version 0.2 (draft): quoting rules in the output format: each quote is one continuous passage copied exactly, no ellipses, no text joined from different places; table and figure quotes start with the label as printed; page numbers count the pages of the PDF file.
 - `analysis/nos_choices.R`: NOS reviewer choices side by side (source reviewers, where reported, and each model), a coding sheet for whether each model's choice matches the reviewers', and counts of choice match by star match for the choice-dependent items (C; OE2 and OE3 in the cohort form).
 - ROBINS-I and ROBINS-E: the model lists the confounding domains it treats as important, each with whether the study's analysis controlled for it (`confounding_domains`; prompts 0.2, draft). Parsed into `confounding_domains` (text, as written) and `n_confounding_domains`. `analysis/confounders.R` shows the lists side by side with the source review's list (where reported) and Domain 1 judgements, and makes a sheet to code by hand whether each list matches the review's.
+- `scripts/prompt_test.R`: runs prompts 0.2 on the five development studies with all three models (run 1), writing to `outputs/prompt-0.2/` so the cost-test outputs stay as they are; then parses, runs the quotation check and prints the confounding-domain tables. Sends only with `--run` (or `options(prompt_test.run = TRUE)` in RStudio), within US$25.
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
 
 ## v0.1-concept (9 Dec 2025)
