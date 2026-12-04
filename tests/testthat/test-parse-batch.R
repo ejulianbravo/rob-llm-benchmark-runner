@@ -242,3 +242,13 @@ test_that("ROBINS: confounding domains in the output format, parsed, and shown s
   expect_true(all(is.na(s$list_match)))
   expect_equal(confounders_coding_sheet(tab)$list_match, c("not_reported", "not_reported"))
 })
+
+test_that("Quotation check: table or figure label is ignored for the exact match", {
+  pdf <- make_pdf(c("Intro page.", "Age, years 45 (12) 47 (11)"))
+  q <- data.frame(study_id = "S1", page = "2", quote = c("Table 2: Age, years 45 (12) 47 (11)", "FIGURE 1 Age, years"),
+                  stringsAsFactors = FALSE)
+  res <- check_quotes(q, function(id) pdf, min_chars_per_page = 5)
+  expect_equal(res$quote_check, c("match_on_page", "match_on_page"))
+  expect_equal(strip_label("Fig. 3a: text"), "text")
+  expect_equal(strip_label("Tables were used"), "Tables were used")
+})
