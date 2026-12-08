@@ -5,7 +5,7 @@
 # config/models.yaml (D171). Needs Edward's approval of the spend (estimate
 # about US$5; limit set at US$10). Outputs go to outputs/mid-tier-test/.
 
-for (f in c(list.files("R", full.names = TRUE), list.files("parse", full.names = TRUE))) source(f)
+for (f in c(list.files("R", pattern = "\\.R$", full.names = TRUE), list.files("parse", pattern = "\\.R$", full.names = TRUE))) source(f)
 budget_usd <- 10
 out_dir <- "outputs/mid-tier-test"
 send <- "--run" %in% commandArgs(trailingOnly = TRUE) || isTRUE(getOption("mid_tier_test.run"))
@@ -24,7 +24,7 @@ options(mid_tier_test.run = NULL)  # one approval per run
 for (i in INSTRUMENTS) {
   run_batch(i, model_labels = models_in_arm("mid"), runs = 1, set = "development", dry_run = FALSE, approved_budget_usd = budget_usd, out_dir = out_dir)
 }
-for (f in list.files("analysis", full.names = TRUE)) source(f)
+for (f in list.files("analysis", pattern = "\\.R$", full.names = TRUE)) source(f)
 res <- parse_outputs(file.path(out_dir, "run_log.csv"))
 log <- utils::read.csv(file.path(out_dir, "run_log.csv"))
 print(log[, c("call_id", "status", "duration_s", "input_tokens", "cache_read_tokens", "output_tokens", "reasoning_tokens", "finish_reason")], row.names = FALSE)

@@ -9,7 +9,7 @@
 #
 # Needs config/paths.yaml (dev_dir set) and the API keys in ~/.Renviron.
 
-for (f in c(list.files("R", full.names = TRUE), list.files("parse", full.names = TRUE))) source(f)
+for (f in c(list.files("R", pattern = "\\.R$", full.names = TRUE), list.files("parse", pattern = "\\.R$", full.names = TRUE))) source(f)
 budget_usd <- 30
 send <- "--run" %in% commandArgs(trailingOnly = TRUE) || isTRUE(getOption("cost_test.run"))
 

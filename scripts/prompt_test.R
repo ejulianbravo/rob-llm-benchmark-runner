@@ -13,7 +13,7 @@
 #
 # Needs config/paths.yaml (dev_dir set) and the API keys in ~/.Renviron.
 
-for (f in c(list.files("R", full.names = TRUE), list.files("parse", full.names = TRUE))) source(f)
+for (f in c(list.files("R", pattern = "\\.R$", full.names = TRUE), list.files("parse", pattern = "\\.R$", full.names = TRUE))) source(f)
 budget_usd <- 25
 out_dir <- "outputs/prompt-0.2"
 send <- "--run" %in% commandArgs(trailingOnly = TRUE) || isTRUE(getOption("prompt_test.run"))
@@ -32,7 +32,7 @@ options(prompt_test.run = NULL)  # one approval per run
 for (i in INSTRUMENTS) {
   run_batch(i, model_labels = models_in_arm("top"), runs = 1, set = "development", dry_run = FALSE, approved_budget_usd = budget_usd, out_dir = out_dir)
 }
-for (f in list.files("analysis", full.names = TRUE)) source(f)
+for (f in list.files("analysis", pattern = "\\.R$", full.names = TRUE)) source(f)
 res <- parse_outputs(file.path(out_dir, "run_log.csv"))
 log <- utils::read.csv(file.path(out_dir, "run_log.csv"))
 print(log[, c("call_id", "status", "duration_s", "input_tokens", "cache_read_tokens", "output_tokens", "reasoning_tokens", "finish_reason")], row.names = FALSE)

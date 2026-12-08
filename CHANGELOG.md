@@ -47,3 +47,4 @@ All changes to the runner are recorded here. Versions are git tags.
 ## v0.1-concept (9 Dec 2025)
 
 - Concept notebook: RoB 2 for cluster-randomised trials in R with `httr2`; text extracted with `pdftools`; one extraction call plus one call per domain (OpenAI).
+- `analysis/README.md`: guide for reviewers, mapping each protocol item to the code, what has been checked, and how to run the analysis on simulated data. Scripts now source only `.R` files from each folder.

@@ -3,8 +3,8 @@
 # D102-D107, D124-D127, D154-D155).
 #
 # Usage (after the benchmark runs; nothing here calls a model):
-#   for (f in c(list.files("R", full.names = TRUE), list.files("parse", full.names = TRUE),
-#               list.files("analysis", full.names = TRUE))) source(f)
+#   for (f in c(list.files("R", pattern = "\\.R$", full.names = TRUE), list.files("parse", pattern = "\\.R$", full.names = TRUE),
+#               list.files("analysis", pattern = "\\.R$", full.names = TRUE))) source(f)
 #   res <- parse_outputs("outputs/run_log.csv")
 #   out <- run_analysis(dataset_dir = "<release_slim>", model_tables = res$tables,
 #                       out_dir = "results")
