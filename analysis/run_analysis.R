@@ -28,8 +28,7 @@
 # counted separately.
 #
 # The sample-size projection is in sample_size.R.
-# Training cut-off years in ANALYSIS_SETTINGS are to be checked (Gemini 4
-# Argon's is not filled in).
+
 
 ANALYSIS_SETTINGS <- list(B = 5000, seed = 20261115,
                           models = c("claude", "gpt", "gemini"), runs = c(1, 2),
@@ -37,8 +36,11 @@ ANALYSIS_SETTINGS <- list(B = 5000, seed = 20261115,
                           nos_source_7stars = "SRC_NOS_S2_002",
                           robinse_uniform_source = "SRC_ROBINSE_O_004",
                           rob2_low_res_flag = "low_resolution_figure",
-                          # training cut-off year per model, for the exploratory analysis
-                          cutoff_year = c(claude = 2026, gpt = 2026, gemini = NA))
+                          # training cut-off year per model, for the exploratory analysis:
+                          # GPT-6.2 Astra 18 May 2026 and Claude Fable 5.2 June 2026 (providers'
+                          # pages); Gemini 4 Argon not published, so its release date
+                          # (30 September 2026) is used as an upper bound (Edward, D170)
+                          cutoff_year = c(claude = 2026, gpt = 2026, gemini = 2026))
 
 # rbind for data frames whose columns differ; missing columns are filled with NA.
 bind_fill <- function(lst) {
