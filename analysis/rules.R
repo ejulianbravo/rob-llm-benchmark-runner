@@ -18,7 +18,8 @@
 #    assignment or adherence version according to the effect of interest the
 #    model used. "Yes" means Y or PY, "No" means N or PN, NI is kept apart.
 #    Checked by Claude against the cribsheet figures (pp. 6, 10, 13, 16, 19,
-#    23) on 4 December 2026; a second person should still check them.
+#    23) on 4 December 2026, and by Edward on 7 December 2026 (all paths
+#    listed by algorithm_paths.R match the figures; decision log D169).
 #
 # 3. ROBINS-E domain judgements from the signalling answers, following the
 #    algorithm figures in the ROBINS-E full version (24 March 2024): Domain 1
@@ -32,7 +33,8 @@
 #    treated like N/PN, as in the upper 1.3 box (Edward, D164).
 #    Domain 1 returns "Low (except for concerns about uncontrolled
 #    confounding)" where the figure does; scales.R counts it as Low.
-#    TO CHECK before freezing, by a second person against the figures.
+#    Checked by Edward against the figures on 7 December 2026: all paths
+#    listed by algorithm_paths.R match (decision log D169).
 
 overall_from_domains <- function(d, instrument) {
   if (any(is.na(d))) return(NA_character_)
