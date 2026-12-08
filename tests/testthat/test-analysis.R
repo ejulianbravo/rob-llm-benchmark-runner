@@ -131,6 +131,38 @@ test_that("Full analysis runs on a simulated benchmark", {
   rs1 <- review_sample(out$pairs); rs2 <- review_sample(out$pairs)
   expect_identical(rs1, rs2)
   expect_true(all(table(rs1$instrument) == 6))
+  # cross-tabulations cover every pair once
+  expect_equal(sum(out$crosstabs$n), nrow(out$pairs))
+  expect_true(file.exists(file.path(d, "results", "session_info.txt")))
+  # end to end: the reported primary estimates equal irrCAC on the same pairs
+  skip_if_not_installed("irrCAC")
+  chk <- function(inst, lvl, w) {
+    p <- out$pairs[out$pairs$instrument == inst & out$pairs$model_label == "claude" &
+                   out$pairs$run_number == 1 & out$pairs$level == lvl, ]
+    p <- p[!is.na(p$ref) & !is.na(p$mod) & p$ref != "No information" & p$mod != "No information", ]
+    lv <- as.character(levels_for(inst, lvl))
+    tb <- table(factor(p$ref, lv), factor(p$mod, lv))
+    W <- if (w == "linear") irrCAC::linear.weights(seq_along(lv)) else irrCAC::identity.weights(seq_along(lv))
+    got <- a[a$analysis == "primary" & a$instrument == inst & a$level == lvl & a$model == "claude" & a$run == 1, ]
+    expect_equal(got$estimate[got$statistic == "kappa"], irrCAC::kappa2.table(tb, W)$coeff.val, tolerance = 1e-9, info = inst)
+    expect_equal(got$estimate[got$statistic == "ac"], irrCAC::gwet.ac1.table(tb, W)$coeff.val, tolerance = 1e-9, info = inst)
+    expect_equal(got$n_pairs[got$statistic == "kappa"], nrow(p), info = inst)
+  }
+  chk("rob2", "domain", "linear"); chk("robinsi", "domain", "linear"); chk("robinse", "domain", "linear")
+  chk("probast", "domain", "identity"); chk("nos", "item_one", "identity")
+})
+
+test_that("Time and cost per study are read from the run log", {
+  log <- data.frame(instrument = "rob2", study_id = c("A", "B", "B", "C"), model_label = "sol",
+                    run_number = 1, status = c("ok", "network_error", "ok", "ok"),
+                    duration_s = c(10, 5, 30, 20), input_tokens = c(100000, NA, 300000, 200000),
+                    cache_read_tokens = 0, output_tokens = c(1000, NA, 2000, 1000))
+  tc <- time_and_cost(log, file.path(root, "config", "models.yaml"))
+  expect_equal(tc$studies_answered, 3); expect_equal(tc$failed_attempts, 1)
+  expect_equal(tc$duration_s_median, 20)
+  # 300K input is at or above Sol's 272K threshold, so it is billed at $4/$15
+  expect_equal(tc$cost_usd_total, (100000 * 2 + 1000 * 10 + 300000 * 4 + 2000 * 15 + 200000 * 2 + 1000 * 10) / 1e6)
+  expect_equal(tc$arm, "mid")
 })
 
 test_that("ROBINS-E algorithms follow the figures in the 2024 document", {

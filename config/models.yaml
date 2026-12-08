@@ -103,6 +103,9 @@ models:
         effort: high              # "none" is rejected
     price_input_usd_per_m: 2      # requests of 272K input tokens or more are billed at $4/$15
     price_output_usd_per_m: 10
+    price_long_threshold_tokens: 272000   # input at or above this is billed at the prices below
+    price_long_input_usd_per_m: 4
+    price_long_output_usd_per_m: 15
     pdf_tokens_per_page: 2350          # ASSUMPTION (as Astra)
     expected_output_tokens: 3600        # ASSUMPTION
     max_request_mb: 50

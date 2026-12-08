@@ -365,6 +365,19 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
                     unit = "exact agreement", subset = "all"))
   }
 
+  # Cross-tabulations of model and reference ratings: every instrument, level and
+  # domain or item, both runs; missing ratings shown as "(missing)".
+  other$crosstabs <- bind_fill(lapply(all_pairs, function(p) {
+    if (!nrow(p)) return(NULL)
+    p$ref <- ifelse(is.na(p$ref), "(missing)", as.character(p$ref))
+    p$mod <- ifelse(is.na(p$mod), "(missing)", as.character(p$mod))
+    x <- stats::aggregate(list(n = rep(1L, nrow(p))),
+                          p[, c("instrument", "model_label", "run_number", "level", "unit", "ref", "mod")],
+                          FUN = sum)
+    names(x)[names(x) == "model_label"] <- "model"; names(x)[names(x) == "run_number"] <- "run"
+    x[order(x$model, x$run, x$level, x$unit, x$ref, x$mod), ]
+  }))
+
   results <- bind_fill(R)
   # arm of each model; comparisons between arms, like those between models, are
   # descriptive: estimates and CIs side by side (D125, D171)
@@ -375,6 +388,9 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
   if (!is.null(out_dir)) {
     dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
     for (n in names(out)) utils::write.csv(out[[n]], file.path(out_dir, paste0(n, ".csv")), row.names = FALSE)
+    # R and package versions, settings and seed, as the protocol requires
+    writeLines(c(utils::capture.output(print(settings)), "", utils::capture.output(utils::sessionInfo())),
+               file.path(out_dir, "session_info.txt"))
   }
   out
 }

@@ -42,6 +42,7 @@ All changes to the runner are recorded here. Versions are git tags.
 - Gemini 4 Argon training cut-off: not published; its release date (September 2026) is used as an upper bound in the exploratory analysis by publication year.
 - Second, mid-tier arm (D171): Claude Sonnet 5.5, GPT-6.2 Sol, Gemini 3.8 Flash in `config/models.yaml` (`arm: mid`; limits and prices checked 2026-12-07; tokens per page and output length assumed until measured). `models_in_arm()`; cost and prompt test scripts limited to the top tier; `scripts/mid_tier_test.R` for the mid-tier development test (needs approval). Analysis covers six models and labels each result with its arm.
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
+- Analysis checked against the protocol: added cross-tabulations of model and reference ratings for every instrument, level and domain (`crosstabs`); processing time and API cost per study for each model, from the run log at list prices (`analysis/time_cost.R`; GPT-6.2 Sol's higher price above 272K input tokens in the config); R and package versions, settings and seed written to `session_info.txt`. New test: the reported primary κ and AC1/AC2 equal irrCAC 1.4 computed on the same pairs, for all five instruments.
 
 ## v0.1-concept (9 Dec 2025)
 
