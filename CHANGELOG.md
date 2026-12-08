@@ -40,6 +40,7 @@ All changes to the runner are recorded here. Versions are git tags.
 - `analysis/algorithm_paths.R`: lists every path through the RoB 2 and ROBINS-E algorithm code (255 paths) for a second person to check against the figures. The algorithms now read each answer only where they use it (no change in results; tests unchanged) and RoB 2 Domain 2 (adherence) no longer requires 2.4 and 2.5 when 2.3 already leads to 2.6, as in the cribsheet figure.
 - RoB 2 and ROBINS-E algorithm code checked by Edward against the figures (all 248 paths match); comments updated. No code change.
 - Gemini 4 Argon training cut-off: not published; its release date (September 2026) is used as an upper bound in the exploratory analysis by publication year.
+- Second, mid-tier arm (D171): Claude Sonnet 5.5, GPT-6.2 Sol, Gemini 3.8 Flash in `config/models.yaml` (`arm: mid`; limits and prices checked 2026-12-07; tokens per page and output length assumed until measured). `models_in_arm()`; cost and prompt test scripts limited to the top tier; `scripts/mid_tier_test.R` for the mid-tier development test (needs approval). Analysis covers six models and labels each result with its arm.
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
 
 ## v0.1-concept (9 Dec 2025)

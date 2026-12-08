@@ -37,7 +37,7 @@ test_that("Batch: dry run plans and estimates; benchmark set refused with draft 
   paths <- make_dev_set(withr::local_tempdir())
   out <- withr::local_tempdir()
   plan <- run_batch("rob2", runs = 1:2, set = "development", paths = paths, out_dir = out)
-  expect_equal(nrow(plan), 6)                 # 1 study x 3 models x 2 runs
+  expect_equal(nrow(plan), 12)                # 1 study x 6 models (two arms) x 2 runs
   expect_true(all(plan$est_usd > 0))
   expect_true(all(plan$manual_pages == 3))
   expect_error(run_batch("rob2", set = "benchmark", paths = paths, out_dir = out), "not frozen")

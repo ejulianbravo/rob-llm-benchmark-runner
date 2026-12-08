@@ -23,7 +23,7 @@ This repo runs large language models on the LLM risk-of-bias benchmark (150 stud
 - The instrument and target are fixed by the frozen benchmark. The model does not classify the design or choose the instrument.
 - Output: one JSON object. For each domain: supporting quotations with page numbers first, then signalling-question answers, then the judgement. Then the model's own overall judgement (not for NOS). NOS is scored as stars per item.
 - Analysis (separate R scripts): the model's overall is kept; a calculated overall is derived from its domains with the same rule as for the human reference. For RoB 2 and ROBINS-E, domain judgements are also derived from the model's own signalling answers with the official algorithm and compared with its direct judgements. Quotations are checked by script against text extracted from the same PDF.
-- Models (confirmed 2026-12-04, D159): GPT-6.2 Astra, Claude Fable 5.2, Gemini 4 Argon; see `config/models.yaml`. Settings per model live in the config, not in code. Omit parameters a model does not accept.
+- Models, two arms (D159, D171): main arm GPT-6.2 Astra, Claude Fable 5.2, Gemini 4 Argon; second arm GPT-6.2 Sol, Claude Sonnet 5.5, Gemini 3.8 Flash. Same prompts and settings policy, two runs each; see `config/models.yaml` (`arm` field). Settings per model live in the config, not in code. Omit parameters a model does not accept.
 - Budget cap €3,000 for all API costs; spend only what the pilot needs.
 
 ## Layout

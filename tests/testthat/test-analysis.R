@@ -100,7 +100,9 @@ test_that("Full analysis runs on a simulated benchmark", {
   a <- out$agreement
   # primary analysis present for every model and instrument, run 1 and 2
   pr <- a[a$analysis == "primary" & a$statistic == "kappa", ]
-  expect_equal(nrow(pr), 3 * 2 * (4 + 2))   # 4 instruments x 1 level + NOS x 2 levels
+  expect_equal(nrow(pr), 6 * 2 * (4 + 2))   # 6 models x 2 runs x (4 instruments x 1 level + NOS x 2 levels)
+  expect_setequal(unique(pr$arm), c("top", "mid"))
+  expect_equal(unique(pr$arm[pr$model == "sonnet"]), "mid")
   expect_true(all(pr$weights[pr$instrument %in% c("rob2", "robinsi", "robinse")] == "linear"))
   expect_true(all(pr$weights[pr$instrument == "probast"] == "identity"))
   expect_setequal(unique(pr$level[pr$instrument == "nos"]), c("item_one", "item_c"))

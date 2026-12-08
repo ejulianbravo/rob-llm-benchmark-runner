@@ -10,7 +10,8 @@
 #                       out_dir = "results")
 #
 # Everything is within instrument except the exploratory pooled summary.
-# Run 1 is primary; run 2 is reported alongside, for the primary and secondary
+# Two arms (D171): top-tier models (main arm) and mid-tier models (second arm),
+# analysed the same way; results carry an `arm` column. Run 1 is primary; run 2 is reported alongside, for the primary and secondary
 # analyses and the sensitivity analyses (Edward, D163). Per-unit estimates,
 # same-target subsets and the high-risk classification use run 1. Confidence intervals: cluster
 # bootstrap (source reviews, then studies within sources), 5,000 replicates,
@@ -31,7 +32,11 @@
 
 
 ANALYSIS_SETTINGS <- list(B = 5000, seed = 20261115,
-                          models = c("claude", "gpt", "gemini"), runs = c(1, 2),
+                          models = c("claude", "gpt", "gemini", "sonnet", "sol", "flash"),
+                          # arm of each model (D171): top tier is the main arm
+                          arm = c(claude = "top", gpt = "top", gemini = "top",
+                                  sonnet = "mid", sol = "mid", flash = "mid"),
+                          runs = c(1, 2),
                           # sensitivity analyses: sources and flags named in the dataset
                           nos_source_7stars = "SRC_NOS_S2_002",
                           robinse_uniform_source = "SRC_ROBINSE_O_004",
@@ -40,7 +45,11 @@ ANALYSIS_SETTINGS <- list(B = 5000, seed = 20261115,
                           # GPT-6.2 Astra 18 May 2026 and Claude Fable 5.2 June 2026 (providers'
                           # pages); Gemini 4 Argon not published, so its release date
                           # (30 September 2026) is used as an upper bound (Edward, D170)
-                          cutoff_year = c(claude = 2026, gpt = 2026, gemini = 2026))
+                          # Mid tier: GPT-6.2 Sol 1 June 2026 (OpenAI page); Claude Sonnet 5.5
+                          # June 2026 (to confirm on Anthropic's page); Gemini 3.8 Flash not
+                          # published, release date (2 September 2026) used as an upper bound.
+                          cutoff_year = c(claude = 2026, gpt = 2026, gemini = 2026,
+                                          sonnet = 2026, sol = 2026, flash = 2026))
 
 # rbind for data frames whose columns differ; missing columns are filled with NA.
 bind_fill <- function(lst) {
@@ -243,7 +252,7 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
     # Exploratory: exact agreement by publication year relative to each model's
     # training cut-off year (run 1, domain or item level); descriptive.
     for (m in settings$models) {
-      cy <- settings$cutoff_year[[m]]
+      cy <- unname(settings$cutoff_year[m])
       if (is.null(cy) || is.na(cy)) next
       pm <- drop_no_info(P[P$model_label == m & P$run_number == 1 & P$level %in% c("domain", "item_one", "item_c"), ])
       pm <- pm[!is.na(pm$ref) & !is.na(pm$mod) & !is.na(pm$report_year), ]
@@ -357,6 +366,9 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
   }
 
   results <- bind_fill(R)
+  # arm of each model; comparisons between arms, like those between models, are
+  # descriptive: estimates and CIs side by side (D125, D171)
+  results$arm <- unname(settings$arm[as.character(results$model)])
   tables <- lapply(other, function(x) if (is.data.frame(x)) x else bind_fill(x))
   out <- c(list(agreement = results), tables, list(pairs = bind_fill(lapply(all_pairs, function(p) {
     p$ref <- as.character(p$ref); p$mod <- as.character(p$mod); p }))))

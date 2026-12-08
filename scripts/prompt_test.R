@@ -18,7 +18,7 @@ budget_usd <- 25
 out_dir <- "outputs/prompt-0.2"
 send <- "--run" %in% commandArgs(trailingOnly = TRUE) || isTRUE(getOption("prompt_test.run"))
 
-plans <- lapply(INSTRUMENTS, function(i) run_batch(i, runs = 1, set = "development", dry_run = TRUE, out_dir = out_dir))
+plans <- lapply(INSTRUMENTS, function(i) run_batch(i, model_labels = models_in_arm("top"), runs = 1, set = "development", dry_run = TRUE, out_dir = out_dir))
 plan <- do.call(rbind, plans)
 print(plan[, c("model_label", "study_id", "pdf_pages", "manual_pages", "est_input_tokens", "est_usd")], row.names = FALSE)
 total <- sum(plan$est_usd)
@@ -30,7 +30,7 @@ if (!send) {
 if (total > budget_usd) stop("Estimate above budget; nothing sent.")
 options(prompt_test.run = NULL)  # one approval per run
 for (i in INSTRUMENTS) {
-  run_batch(i, runs = 1, set = "development", dry_run = FALSE, approved_budget_usd = budget_usd, out_dir = out_dir)
+  run_batch(i, model_labels = models_in_arm("top"), runs = 1, set = "development", dry_run = FALSE, approved_budget_usd = budget_usd, out_dir = out_dir)
 }
 for (f in list.files("analysis", full.names = TRUE)) source(f)
 res <- parse_outputs(file.path(out_dir, "run_log.csv"))

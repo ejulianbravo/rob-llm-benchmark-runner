@@ -13,7 +13,7 @@ simulate_benchmark <- function(dir, seed = 1, n = 30) {
     if (inst == "nos") d$variant_or_form <- sample(c("cohort", "case-control"), n, TRUE)
     d
   }
-  models <- c("claude", "gpt", "gemini")
+  models <- ANALYSIS_SETTINGS$models
   tables <- list()
   for (inst in names(SCALES)) {
     dir.create(file.path(dir, "data", inst), recursive = TRUE, showWarnings = FALSE)

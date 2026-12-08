@@ -28,6 +28,12 @@ load_models <- function(labels = NULL, file = "config/models.yaml") {
   if (is.null(labels)) models else models[labels]
 }
 
+# Labels of the models in one arm ("top" or "mid"; D171).
+models_in_arm <- function(arm, file = "config/models.yaml") {
+  m <- load_models(file = file)
+  names(m)[vapply(m, function(x) identical(x$arm, arm), TRUE)]
+}
+
 run_batch <- function(instrument, model_labels = NULL, runs = 1:2,
                       set = c("development", "benchmark"), study_ids = NULL,
                       dry_run = TRUE, approved_budget_usd = NULL,

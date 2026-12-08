@@ -1,4 +1,4 @@
-# Cost test: one development study per instrument, all models, run 1 only.
+# Cost test: one development study per instrument, top-tier models, run 1 only.
 # Approved by Edward on 2026-11-23 for up to US$30 in total (decision log D146).
 #
 # Usage, from the repo folder (working directory = the repo):
@@ -13,7 +13,7 @@ for (f in c(list.files("R", full.names = TRUE), list.files("parse", full.names =
 budget_usd <- 30
 send <- "--run" %in% commandArgs(trailingOnly = TRUE) || isTRUE(getOption("cost_test.run"))
 
-plans <- lapply(INSTRUMENTS, function(i) run_batch(i, runs = 1, set = "development", dry_run = TRUE))
+plans <- lapply(INSTRUMENTS, function(i) run_batch(i, model_labels = models_in_arm("top"), runs = 1, set = "development", dry_run = TRUE))
 plan <- do.call(rbind, plans)
 print(plan[, c("model_label", "study_id", "pdf_pages", "manual_pages", "est_input_tokens", "est_usd")], row.names = FALSE)
 total <- sum(plan$est_usd)
@@ -25,7 +25,7 @@ if (!send) {
 if (total > budget_usd) stop("Estimate above budget; nothing sent.")
 options(cost_test.run = NULL)  # one approval per run
 for (i in INSTRUMENTS) {
-  run_batch(i, runs = 1, set = "development", dry_run = FALSE, approved_budget_usd = budget_usd)
+  run_batch(i, model_labels = models_in_arm("top"), runs = 1, set = "development", dry_run = FALSE, approved_budget_usd = budget_usd)
 }
 res <- parse_outputs("outputs/run_log.csv")
 log <- utils::read.csv("outputs/run_log.csv")
