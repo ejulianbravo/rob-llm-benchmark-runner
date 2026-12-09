@@ -14,6 +14,13 @@
 # Only transient HTTP failures (429, 5xx) are retried automatically, and only
 # before any model output exists.
 #
+# Google long decode (maxOutputTokens above 65,536): while a hop ends with
+# finishReason CONTINUATION, the same request is sent again with the hop's
+# continuationToken, up to model$max_hops hops (default 4). Each hop is saved
+# unchanged before it is read (see responses.R). If a continuation hop fails,
+# the hops already saved are kept, the call is logged as "continuation_error",
+# and it is not tried again.
+#
 # Calls must run one at a time. A lock folder per call guards against two
 # processes making the same call at once.
 
@@ -43,6 +50,7 @@ run_call <- function(study_id, instrument, model, run_number, prompt_version,
   settings <- c(list(max_output_tokens = model$max_output_tokens,
                      cache_manuals = isTRUE(model$cache_manuals),
                      timeout_s = model$timeout_s %||% 1800),
+                if (identical(model$provider, "google")) list(max_hops = model$max_hops %||% 4),
                 FIXED_SETTINGS[[model$provider]], model$params)
   manual_names <- names(manuals) %||% paste0("manual", seq_along(manuals))
   row <- list(
@@ -118,7 +126,15 @@ run_call <- function(study_id, instrument, model, run_number, prompt_version,
   writeBin(httr2::resp_body_raw(resp), raw_file)
   row$raw_file <- raw_file
 
+  if (identical(model$provider, "google")) {
+    cont <- continue_google(req, raw_file, model, out_dir, instrument, call_id)
+    if (!is.null(cont$error)) { row$status <- "continuation_error"; row$error <- cont$error; row$error_file <- cont$error_file %||% NA_character_ }
+    row$ended_at <- now_utc()
+    row$duration_s <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 2)
+  }
+
   body <- read_raw_body(model$provider, raw_file)
+  if (identical(row$status, "continuation_error")) return(c(row, if (is.null(body)) empty_meta() else response_meta(model$provider, body)))
   if (is.null(body)) {
     row$status <- "invalid_json"
     row$error <- "Response body could not be read as JSON"
@@ -126,6 +142,32 @@ run_call <- function(study_id, instrument, model, run_number, prompt_version,
   }
   row$status <- "ok"
   c(row, response_meta(model$provider, body))
+}
+
+# Send continuation hops while the last saved hop asks for one.
+continue_google <- function(req, raw_file, model, out_dir, instrument, call_id) {
+  max_hops <- model$max_hops %||% 4
+  hop <- 1
+  repeat {
+    last <- read_sse_file(if (hop == 1) raw_file else hop_path(raw_file, hop))
+    cand <- if (length(last$candidates)) last$candidates[[1]] else NULL
+    if (!identical(cand$finishReason, "CONTINUATION") || is.null(last$continuationToken)) return(list())
+    if (hop >= max_hops) return(list(error = sprintf("Stopped after %d hops (max_hops); model asked to continue", hop)))
+    hop <- hop + 1
+    req_k <- httr2::req_body_json(req, utils::modifyList(req$body$data, list(continuationToken = last$continuationToken)),
+                                  auto_unbox = TRUE)
+    resp <- tryCatch(httr2::req_perform(req_k), error = function(e) e)
+    if (inherits(resp, "error")) return(list(error = sprintf("Hop %d: %s", hop, substr(conditionMessage(resp), 1, 400))))
+    if (httr2::resp_status(resp) >= 300) {
+      err_dir <- file.path(out_dir, "errors", instrument)
+      dir.create(err_dir, recursive = TRUE, showWarnings = FALSE)
+      err_file <- file.path(err_dir, sprintf("%s__hop%d__%s.json", call_id, hop,
+                                             format(Sys.time(), "%Y%m%dT%H%M%S", tz = "UTC")))
+      writeBin(httr2::resp_body_raw(resp), err_file)
+      return(list(error = sprintf("Hop %d: HTTP %d", hop, httr2::resp_status(resp)), error_file = err_file))
+    }
+    writeBin(httr2::resp_body_raw(resp), hop_path(raw_file, hop))
+  }
 }
 
 # Append one row to the run log (CSV), writing the header on first use.

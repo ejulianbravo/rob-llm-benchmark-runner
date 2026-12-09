@@ -43,12 +43,15 @@ All changes to the runner are recorded here. Versions are git tags.
 - Second, mid-tier arm (D171): Claude Sonnet 5.5, GPT-6.2 Sol, Gemini 3.8 Flash in `config/models.yaml` (`arm: mid`; limits and prices checked 2026-12-07; tokens per page and output length assumed until measured). `models_in_arm()`; cost and prompt test scripts limited to the top tier; `scripts/mid_tier_test.R` for the mid-tier development test (needs approval). Analysis covers six models and labels each result with its arm.
 - Fixed: named manual vectors were serialised as a JSON object instead of an array.
 - Analysis checked against the protocol: added cross-tabulations of model and reference ratings for every instrument, level and domain (`crosstabs`); processing time and API cost per study for each model, from the run log at list prices (`analysis/time_cost.R`; GPT-6.2 Sol's higher price above 272K input tokens in the config); R and package versions, settings and seed written to `session_info.txt`. New test: the reported primary κ and AC1/AC2 equal irrCAC 1.4 computed on the same pairs, for all five instruments.
-
-## v0.1-concept (9 Dec 2025)
-
-- Concept notebook: RoB 2 for cluster-randomised trials in R with `httr2`; text extracted with `pdftools`; one extraction call plus one call per domain (OpenAI).
 - `analysis/README.md`: guide for reviewers, mapping each protocol item to the code, what has been checked, and how to run the analysis on simulated data. Scripts now source only `.R` files from each folder.
 - Google models changed (D173): Gemini 4 Carbon replaces Gemini 4 Argon in the main arm (Google deprecated Argon on 1 Dec 2026; from 15 Dec its requests go to Carbon); Gemini 4 Hydrogen replaces Gemini 3.8 Flash in the second arm (label `hydrogen`). Their token figures are assumptions until `scripts/gemini4_test.R` is run. Sonnet 5.5 and GPT-6.2 Sol token figures now measured (second-arm test, 2026-12-07).
 - Review sample now drawn at random from all studies before the runs, not from studies with a disagreement (D174); an extraction sample of 6 other studies per instrument for the independent second extraction (D175). `analysis/samples.R`; drawn samples in `config/samples.csv`. `review_sample()` removed.
 - `analysis/human_reference.R`: agreement of each blinded reviewer with the reference, between reviewers, and of each model on the same studies (secondary outcome, D174).
 - `build_pairs()` accepts tables without a `parse_status` column.
+- Google long decode (D179): Gemini 4 Carbon and Hydrogen get `max_output_tokens: 131072`. A response that reaches 65,536 tokens in one request ends with finish reason `CONTINUATION`; the runner sends the same request again with the returned `continuationToken`, up to `max_hops` (3). Each hop is saved unchanged before it is read (`<call>__hop<k>.sse` next to the call's raw file) and `read_raw_body()` joins them; token counts are summed over hops (input is billed again on each hop), with the hop count and first-hop prompt size in `usage_raw`. A failed hop keeps the saved hops, is logged as `continuation_error` and is not retried. In the development test Carbon used up to 58,879 output tokens, 90% of the old limit.
+- Gemini 4 Carbon and Hydrogen token figures measured in the development test (2026-12-09, D178): input as Argon (1,350 tokens per page); output mean 48,600 (Carbon) and 21,300 (Hydrogen).
+- Moved changelog entries that had been added below the v0.1-concept heading back under Unreleased.
+
+## v0.1-concept (9 Dec 2025)
+
+- Concept notebook: RoB 2 for cluster-randomised trials in R with `httr2`; text extracted with `pdftools`; one extraction call plus one call per domain (OpenAI).

@@ -176,6 +176,73 @@ test_that("Google streaming: request uses the stream endpoint; stream saved unch
   expect_equal(row$finish_reason, "STOP")
 })
 
+sse_hop <- function(text, finish, prompt, cand, thoughts, token = NULL) {
+  chunk <- list(candidates = list(list(content = list(parts = list(list(text = text)), role = "model"),
+                                       finishReason = finish)),
+                usageMetadata = list(promptTokenCount = prompt, candidatesTokenCount = cand, thoughtsTokenCount = thoughts),
+                modelVersion = "gemini-4-carbon")
+  if (!is.null(token)) chunk$continuationToken <- token
+  paste0("data: ", jsonlite::toJSON(chunk, auto_unbox = TRUE), "\r\n\r\n")
+}
+
+test_that("Google long decode: CONTINUATION is followed with the token; every hop saved unchanged and joined", {
+  hop1 <- sse_hop('{"ok":', "CONTINUATION", 1000, 10, 65000, token = "TOK1")
+  hop2 <- sse_hop('true}', "STOP", 1000, 20, 5000)
+  sent <- list()
+  out <- withr::local_tempdir()
+  httr2::local_mocked_responses(function(req) {
+    sent[[length(sent) + 1]] <<- req$body$data
+    body <- if (is.null(req$body$data$continuationToken)) hop1 else hop2
+    httr2::response(status_code = 200, headers = list(`Content-Type` = "text/event-stream"), body = charToRaw(body))
+  })
+  row <- one_call(models$gemini, out)
+  expect_equal(row$status, "ok")
+  expect_length(sent, 2)
+  expect_null(sent[[1]]$continuationToken)
+  expect_equal(sent[[2]]$continuationToken, "TOK1")
+  expect_identical(sent[[2]]$contents, sent[[1]]$contents)  # same request, nothing appended
+  expect_identical(readBin(row$raw_file, "raw", 1e6), charToRaw(hop1))
+  expect_identical(readBin(hop_path(row$raw_file, 2), "raw", 1e6), charToRaw(hop2))
+  body <- read_raw_body("google", row$raw_file)
+  expect_equal(response_text("google", body), "{\"ok\":true}")
+  expect_equal(row$finish_reason, "STOP")
+  expect_equal(c(row$input_tokens, row$output_tokens, row$reasoning_tokens), c(2000, 70030, 70000))
+  expect_equal(jsonlite::fromJSON(row$usage_raw)$hops, 2)
+  expect_equal(jsonlite::fromJSON(row$settings)$max_hops, models$gemini$max_hops %||% 4)
+  expect_error(one_call(models$gemini, out), "not overwriting")
+})
+
+test_that("Google long decode: a failed hop keeps the saved hops and is logged, not retried", {
+  hop1 <- sse_hop('{"ok":', "CONTINUATION", 1000, 10, 65000, token = "TOK1")
+  n <- 0
+  out <- withr::local_tempdir()
+  httr2::local_mocked_responses(function(req) {
+    n <<- n + 1
+    if (is.null(req$body$data$continuationToken))
+      httr2::response(status_code = 200, headers = list(`Content-Type` = "text/event-stream"), body = charToRaw(hop1))
+    else mock_json(list(error = list(code = 400, message = "bad token")), 400)
+  })
+  row <- one_call(models$gemini, out)
+  expect_equal(row$status, "continuation_error")
+  expect_match(row$error, "Hop 2: HTTP 400")
+  expect_true(file.exists(row$raw_file)); expect_true(file.exists(row$error_file))
+  expect_false(file.exists(hop_path(row$raw_file, 2)))
+  expect_equal(n, 2)
+  expect_equal(row$finish_reason, "CONTINUATION")
+})
+
+test_that("Google long decode: stops at max_hops", {
+  m <- models$gemini; m$max_hops <- 2
+  out <- withr::local_tempdir()
+  httr2::local_mocked_responses(function(req) httr2::response(status_code = 200,
+    headers = list(`Content-Type` = "text/event-stream"),
+    body = charToRaw(sse_hop("x", "CONTINUATION", 10, 1, 1, token = "T"))))
+  row <- one_call(m, out)
+  expect_equal(row$status, "continuation_error")
+  expect_match(row$error, "max_hops")
+  expect_true(file.exists(hop_path(row$raw_file, 2)))
+})
+
 test_that("A stored .json output also blocks the same Gemini call made now as .sse", {
   out <- withr::local_tempdir()
   old <- sub("\\.sse$", ".json", raw_path(out, "rob2", "TEST_001", models$gemini, 1))

@@ -1,7 +1,16 @@
 # Raw files: Anthropic and OpenAI return one JSON object (saved as .json).
 # Google is called in streaming mode (server-sent events), because its output
-# limit is 65,536 tokens when streaming and 32,768 otherwise; the stream is
-# saved unchanged as .sse. read_raw_body() turns either into one parsed body.
+# limit is 65,536 tokens per request when streaming and 32,768 otherwise; the
+# stream is saved unchanged as .sse. read_raw_body() turns either into one
+# parsed body.
+#
+# Google long decode: when maxOutputTokens is above 65,536, a response that
+# reaches the per-request limit ends with finishReason CONTINUATION and a
+# continuationToken. The runner then sends the same request with that token
+# (run_call.R), and the model goes on from where it stopped; this is one
+# generation split into hops, not a new question. Hop 1 is saved as the call's
+# raw file; hop k (k >= 2) is saved next to it as <stem>__hop<k>.sse, each
+# unchanged and before it is read. read_raw_body() joins the hops.
 
 raw_ext <- function(provider) if (identical(provider, "google")) "sse" else "json"
 
@@ -9,6 +18,12 @@ read_raw_body <- function(provider, file) {
   if (!identical(raw_ext(provider), "sse")) {
     return(tryCatch(jsonlite::fromJSON(file, simplifyVector = FALSE), error = function(e) NULL))
   }
+  bodies <- lapply(c(file, hop_files(file)), read_sse_file)
+  if (length(bodies) == 1 || any(vapply(bodies, is.null, TRUE))) return(bodies[[1]])
+  merge_gemini_hops(bodies)
+}
+
+read_sse_file <- function(file) {
   lines <- readLines(file, encoding = "UTF-8", warn = FALSE)
   data <- sub("^data: ?", "", lines[startsWith(lines, "data:")])
   chunks <- lapply(data, function(d) tryCatch(jsonlite::fromJSON(d, simplifyVector = FALSE), error = function(e) NULL))
@@ -20,13 +35,42 @@ read_raw_body <- function(provider, file) {
   merge_gemini_chunks(chunks)
 }
 
+# Continuation hops stored next to a hop-1 raw file, in hop order.
+hop_path <- function(raw_file, hop) sub("\\.sse$", sprintf("__hop%d.sse", hop), raw_file)
+hop_files <- function(raw_file) {
+  if (grepl("__hop[0-9]+\\.sse$", raw_file)) return(character())
+  out <- character(); k <- 2
+  while (file.exists(f <- hop_path(raw_file, k))) { out <- c(out, f); k <- k + 1 }
+  out
+}
+
+# Join long-decode hops into one body: parts in order; finish reason, token and
+# model version of the last hop; usage added across hops, because every hop is
+# billed (input is billed again on each hop). firstHopPromptTokenCount keeps the
+# prompt size; hops gives the number of hops. Nothing is changed or dropped.
+merge_gemini_hops <- function(bodies) {
+  parts <- unlist(lapply(bodies, function(b) if (length(b$candidates)) b$candidates[[1]]$content$parts), recursive = FALSE)
+  last <- bodies[[length(bodies)]]
+  fields <- unique(unlist(lapply(bodies, function(b) names(Filter(is.numeric, b$usageMetadata %||% list())))))
+  usage <- lapply(stats::setNames(fields, fields), function(f) sum(vapply(bodies, function(b) as.numeric(b$usageMetadata[[f]] %||% 0), 0)))
+  usage$firstHopPromptTokenCount <- bodies[[1]]$usageMetadata$promptTokenCount
+  usage$hops <- length(bodies)
+  finish <- if (length(last$candidates)) last$candidates[[1]]$finishReason else NULL
+  list(modelVersion = last$modelVersion, usageMetadata = usage, promptFeedback = last$promptFeedback,
+       continuationToken = last$continuationToken,
+       n_chunks = sum(vapply(bodies, function(b) b$n_chunks %||% 0, 0)), hops = length(bodies),
+       candidates = list(list(content = list(parts = parts), finishReason = finish)))
+}
+
 # Combine streamed chunks into the shape of a single generateContent response:
 # all parts in order; the last finish reason, usage record, model version and
 # prompt feedback seen. Nothing is changed or dropped.
 merge_gemini_chunks <- function(chunks) {
-  parts <- list(); finish <- NULL; usage <- NULL; version <- NULL; feedback <- NULL
+  parts <- list(); finish <- NULL; usage <- NULL; version <- NULL; feedback <- NULL; token <- NULL
   for (ch in chunks) {
     cand <- if (length(ch$candidates)) ch$candidates[[1]] else NULL
+    tok <- ch$continuationToken %||% cand$continuationToken
+    if (!is.null(tok)) token <- tok
     if (!is.null(cand$content$parts)) parts <- c(parts, cand$content$parts)
     if (!is.null(cand$finishReason)) finish <- cand$finishReason
     if (!is.null(ch$usageMetadata)) usage <- ch$usageMetadata
@@ -34,7 +78,7 @@ merge_gemini_chunks <- function(chunks) {
     if (!is.null(ch$promptFeedback)) feedback <- ch$promptFeedback
   }
   body <- list(modelVersion = version, usageMetadata = usage, promptFeedback = feedback,
-               n_chunks = length(chunks))
+               continuationToken = token, n_chunks = length(chunks))
   if (length(parts) || !is.null(finish)) {
     body$candidates <- list(list(content = list(parts = parts), finishReason = finish))
   }
@@ -106,7 +150,8 @@ response_meta <- function(provider, body) {
     },
     google = {
       # Google's promptTokenCount INCLUDES cached tokens; candidatesTokenCount
-      # EXCLUDES thinking (thoughtsTokenCount), so they are added.
+      # EXCLUDES thinking (thoughtsTokenCount), so they are added. With long
+      # decode, counts are summed over hops (billed tokens; see merge_gemini_hops).
       u <- body$usageMetadata
       cand <- if (length(body$candidates)) body$candidates[[1]] else NULL
       finish <- cand$finishReason %||%

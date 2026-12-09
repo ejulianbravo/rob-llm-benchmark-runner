@@ -60,21 +60,23 @@ models:
     provider: google
     model_id: gemini-4-carbon     # replaces gemini-4-argon, deprecated by Google on 1 Dec 2026 (requests routed to Carbon from 15 Dec) (D173)
     api_key_env: GEMINI_API_KEY
-    max_output_tokens: 65536      # streaming ceiling; shared 1M window for input + thinking + output
-    timeout_s: 1800
+    max_output_tokens: 131072     # thinking + answer. Above 65,536 Google uses long decode: a response that reaches
+                                  # 65,536 in one request continues in a further request (hop) (D179). Dev test max 58,879
+    max_hops: 3                   # 131,072 / 65,536 = 2 hops needed at most; 3 leaves a margin
+    timeout_s: 1800               # per hop
     params:
       thinkingConfig:
         thinkingLevel: high       # levels low/medium (default)/high; high is the highest
     price_input_usd_per_m: 4
     price_output_usd_per_m: 20
-    pdf_tokens_per_page: 1350          # ASSUMPTION (as measured for Argon, D149) until the development test
-    expected_output_tokens: 15000       # ASSUMPTION (Argon mean 14,200; Google says Carbon may think longer)
+    pdf_tokens_per_page: 1350          # measured 2026-12-09: input tokens as Argon's on the 5 development studies (D178)
+    expected_output_tokens: 50000       # measured 2026-12-09, 4 calls: mean 48,600, max 58,900 (thinking 27,300-56,500)
     max_request_mb: 20
 
   # ---- Second arm, lower-cost tier (D171, D173). Limits and prices checked on
   # the providers' pages 2026-12-07 (Hydrogen 2026-12-09). Sonnet and Sol token
   # figures measured in the second-arm development test (2026-12-07); Hydrogen's
-  # are ASSUMPTIONS until its development test.
+  # in the Gemini 4 development test (2026-12-09).
 
   - label: sonnet
     arm: mid
@@ -118,13 +120,14 @@ models:
     provider: google
     model_id: gemini-4-hydrogen   # replaces gemini-3.8-flash: Google's Gemini 4 successor to 3.8 Flash (D173)
     api_key_env: GEMINI_API_KEY
-    max_output_tokens: 65536      # 1,048,576 context shared with output
-    timeout_s: 1800
+    max_output_tokens: 131072     # as Carbon: long decode above 65,536 (D179). Dev test max 29,431
+    max_hops: 3
+    timeout_s: 1800               # per hop
     params:
       thinkingConfig:
         thinkingLevel: high       # levels low/medium/high (default)/xhigh
     price_input_usd_per_m: 1.5    # standard price, no scheduled change
     price_output_usd_per_m: 7.5
-    pdf_tokens_per_page: 1350          # ASSUMPTION (as Argon) until the development test
-    expected_output_tokens: 15000       # ASSUMPTION
+    pdf_tokens_per_page: 1350          # measured 2026-12-09: input tokens identical to Carbon on the 5 development studies (D178)
+    expected_output_tokens: 22000       # measured 2026-12-09, 5 calls: mean 21,300, max 29,400 (thinking 9,600-26,900)
     max_request_mb: 20
