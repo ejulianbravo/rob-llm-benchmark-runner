@@ -48,7 +48,7 @@ ANALYSIS_SETTINGS <- list(B = 5000, seed = 20261115,
                           # 10 November 2026, Gemini 4 Hydrogen 12 November 2026 (D173; to
                           # confirm on Google's model cards).
                           # Second arm: GPT-6.2 Sol 1 June 2026 (OpenAI page); Claude Sonnet 5.5
-                          # June 2026 (to confirm on Anthropic's page).
+                          # June 2026 (Anthropic model page, checked 2026-12-09).
                           cutoff_year = c(claude = 2026, gpt = 2026, gemini = 2026,
                                           sonnet = 2026, sol = 2026, hydrogen = 2026))
 
