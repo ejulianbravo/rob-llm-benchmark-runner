@@ -48,3 +48,7 @@ All changes to the runner are recorded here. Versions are git tags.
 
 - Concept notebook: RoB 2 for cluster-randomised trials in R with `httr2`; text extracted with `pdftools`; one extraction call plus one call per domain (OpenAI).
 - `analysis/README.md`: guide for reviewers, mapping each protocol item to the code, what has been checked, and how to run the analysis on simulated data. Scripts now source only `.R` files from each folder.
+- Google models changed (D173): Gemini 4 Carbon replaces Gemini 4 Argon in the main arm (Google deprecated Argon on 1 Dec 2026; from 15 Dec its requests go to Carbon); Gemini 4 Hydrogen replaces Gemini 3.8 Flash in the second arm (label `hydrogen`). Their token figures are assumptions until `scripts/gemini4_test.R` is run. Sonnet 5.5 and GPT-6.2 Sol token figures now measured (second-arm test, 2026-12-07).
+- Review sample now drawn at random from all studies before the runs, not from studies with a disagreement (D174); an extraction sample of 6 other studies per instrument for the independent second extraction (D175). `analysis/samples.R`; drawn samples in `config/samples.csv`. `review_sample()` removed.
+- `analysis/human_reference.R`: agreement of each blinded reviewer with the reference, between reviewers, and of each model on the same studies (secondary outcome, D174).
+- `build_pairs()` accepts tables without a `parse_status` column.

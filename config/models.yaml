@@ -1,7 +1,9 @@
 # One entry per model, in two arms (decision log D159, D171):
 #   arm "top" (main arm): each provider's top tier, confirmed 2026-12-04;
-#   arm "mid" (second arm): each provider's mid tier, added 2026-12-07 to see
-#   whether the top tier's extra cost buys better agreement.
+#   arm "mid" (second arm): each provider's lower-cost tier, added 2026-12-07
+#   to see whether the top tier's extra cost buys better agreement.
+#   Google models changed 2026-12-09 (D173): Carbon replaces Argon (deprecated),
+#   Hydrogen replaces 3.8 Flash.
 # Both arms: same prompts, same settings policy, two runs. The IDs are fixed in
 # the registered protocol. Each is the ID the provider lists for the model (no
 # dated snapshot or "latest" alias offered); the model ID returned by each call
@@ -10,7 +12,7 @@
 # params are sent unchanged: top level for Anthropic and OpenAI, inside
 # generationConfig for Google. Leave out any parameter a model does not accept
 # (e.g. temperature for claude-fable-5-2). Effort / reasoning / thinking levels
-# set to "high" for all three models (D147).
+# set to "high" for all six models (D147, D173).
 #
 # Cost estimate fields (used only by R/estimate_cost.R, never sent):
 #   price_*_usd_per_m       list price per million tokens (checked 2026-11-20, D123)
@@ -56,23 +58,23 @@ models:
   - label: gemini
     arm: top
     provider: google
-    model_id: gemini-4-argon
+    model_id: gemini-4-carbon     # replaces gemini-4-argon, deprecated by Google on 1 Dec 2026 (requests routed to Carbon from 15 Dec) (D173)
     api_key_env: GEMINI_API_KEY
-    max_output_tokens: 65536      # streaming ceiling (32,768 without streaming); shared 1M window for input + thinking + output (D150)
+    max_output_tokens: 65536      # streaming ceiling; shared 1M window for input + thinking + output
     timeout_s: 1800
     params:
       thinkingConfig:
-        thinkingLevel: high       # required for Gemini 4; levels low/medium (default)/high
-    price_input_usd_per_m: 4      # $2/$10 introductory price ends 30 Nov 2026
+        thinkingLevel: high       # levels low/medium (default)/high; high is the highest
+    price_input_usd_per_m: 4
     price_output_usd_per_m: 20
-    pdf_tokens_per_page: 1350          # measured, 2026-12-01 (D149)
-    expected_output_tokens: 15000       # measured mean 14,200, max 21,400
+    pdf_tokens_per_page: 1350          # ASSUMPTION (as measured for Argon, D149) until the development test
+    expected_output_tokens: 15000       # ASSUMPTION (Argon mean 14,200; Google says Carbon may think longer)
     max_request_mb: 20
 
-  # ---- Mid-tier arm (D171). Limits and prices checked on the providers' pages
-  # 2026-12-07. pdf_tokens_per_page and expected_output_tokens are ASSUMPTIONS
-  # copied from the same provider's top-tier model until the mid-tier
-  # development test measures them.
+  # ---- Second arm, lower-cost tier (D171, D173). Limits and prices checked on
+  # the providers' pages 2026-12-07 (Hydrogen 2026-12-09). Sonnet and Sol token
+  # figures measured in the second-arm development test (2026-12-07); Hydrogen's
+  # are ASSUMPTIONS until its development test.
 
   - label: sonnet
     arm: mid
@@ -82,13 +84,14 @@ models:
     max_output_tokens: 64000      # model max 128K; 1M context (checked 2026-12-07)
     timeout_s: 1800
     cache_manuals: true
-    params:                       # non-default temperature/top_p/top_k return an error
+    params:                       # non-default temperature/top_p/top_k return an error. Adaptive thinking is on by
+                                  # default (no thinking field needed); the model decides how much to think, steered by effort
       output_config:
         effort: high
     price_input_usd_per_m: 2
     price_output_usd_per_m: 10
-    pdf_tokens_per_page: 2700          # ASSUMPTION (as Fable 5.2)
-    expected_output_tokens: 5500        # ASSUMPTION
+    pdf_tokens_per_page: 2700          # measured 2026-12-07: input tokens identical to Fable 5.2 on the 5 development studies (D173)
+    expected_output_tokens: 2000        # measured mean 1,600, max 2,200; adaptive thinking chose no thinking on all 5 calls
     max_request_mb: 32
 
   - label: sol
@@ -106,22 +109,22 @@ models:
     price_long_threshold_tokens: 272000   # input at or above this is billed at the prices below
     price_long_input_usd_per_m: 4
     price_long_output_usd_per_m: 15
-    pdf_tokens_per_page: 2350          # ASSUMPTION (as Astra)
-    expected_output_tokens: 3600        # ASSUMPTION
+    pdf_tokens_per_page: 2350          # measured 2026-12-07: input tokens identical to Astra on the 5 development studies (D173)
+    expected_output_tokens: 4000        # measured mean 3,600, max 4,600
     max_request_mb: 50
 
-  - label: flash
+  - label: hydrogen
     arm: mid
     provider: google
-    model_id: gemini-3.8-flash
+    model_id: gemini-4-hydrogen   # replaces gemini-3.8-flash: Google's Gemini 4 successor to 3.8 Flash (D173)
     api_key_env: GEMINI_API_KEY
-    max_output_tokens: 65536      # model max 65,536; 1,048,576 context (checked 2026-12-07)
+    max_output_tokens: 65536      # 1,048,576 context shared with output
     timeout_s: 1800
     params:
       thinkingConfig:
-        thinkingLevel: high       # levels low/medium (default)/high
-    price_input_usd_per_m: 1.5    # standard price from 1 Jan 2027; $0.75/$3.75 introductory to 31 Dec 2026
+        thinkingLevel: high       # levels low/medium/high (default)/xhigh
+    price_input_usd_per_m: 1.5    # standard price, no scheduled change
     price_output_usd_per_m: 7.5
-    pdf_tokens_per_page: 1350          # ASSUMPTION (as Argon)
+    pdf_tokens_per_page: 1350          # ASSUMPTION (as Argon) until the development test
     expected_output_tokens: 15000       # ASSUMPTION
     max_request_mb: 20

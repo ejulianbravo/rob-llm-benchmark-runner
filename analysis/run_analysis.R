@@ -32,10 +32,10 @@
 
 
 ANALYSIS_SETTINGS <- list(B = 5000, seed = 20261115,
-                          models = c("claude", "gpt", "gemini", "sonnet", "sol", "flash"),
+                          models = c("claude", "gpt", "gemini", "sonnet", "sol", "hydrogen"),
                           # arm of each model (D171): top tier is the main arm
                           arm = c(claude = "top", gpt = "top", gemini = "top",
-                                  sonnet = "mid", sol = "mid", flash = "mid"),
+                                  sonnet = "mid", sol = "mid", hydrogen = "mid"),
                           runs = c(1, 2),
                           # sensitivity analyses: sources and flags named in the dataset
                           nos_source_7stars = "SRC_NOS_S2_002",
@@ -43,13 +43,14 @@ ANALYSIS_SETTINGS <- list(B = 5000, seed = 20261115,
                           rob2_low_res_flag = "low_resolution_figure",
                           # training cut-off year per model, for the exploratory analysis:
                           # GPT-6.2 Astra 18 May 2026 and Claude Fable 5.2 June 2026 (providers'
-                          # pages); Gemini 4 Argon not published, so its release date
-                          # (30 September 2026) is used as an upper bound (Edward, D170)
-                          # Mid tier: GPT-6.2 Sol 1 June 2026 (OpenAI page); Claude Sonnet 5.5
-                          # June 2026 (to confirm on Anthropic's page); Gemini 3.8 Flash not
-                          # published, release date (2 September 2026) used as an upper bound.
+                          # pages). Where a provider does not publish a cut-off, the release
+                          # date is used as an upper bound (Edward, D170): Gemini 4 Carbon
+                          # 10 November 2026, Gemini 4 Hydrogen 12 November 2026 (D173; to
+                          # confirm on Google's model cards).
+                          # Second arm: GPT-6.2 Sol 1 June 2026 (OpenAI page); Claude Sonnet 5.5
+                          # June 2026 (to confirm on Anthropic's page).
                           cutoff_year = c(claude = 2026, gpt = 2026, gemini = 2026,
-                                          sonnet = 2026, sol = 2026, flash = 2026))
+                                          sonnet = 2026, sol = 2026, hydrogen = 2026))
 
 # rbind for data frames whose columns differ; missing columns are filled with NA.
 bind_fill <- function(lst) {
@@ -395,22 +396,9 @@ run_analysis <- function(dataset_dir, model_tables, out_dir = NULL, settings = A
   out
 }
 
-# Disagreement review sample (D155): per instrument, a seeded draw of n studies
-# from those with at least one disagreement (domain or item level, run 1, any
-# model; missing ratings and "No information" pairs do not count as
-# disagreements). If fewer than n qualify, all are taken.
-review_sample <- function(pairs, n_per_instrument = 6, seed = 20261115) {
-  p <- pairs[pairs$run_number == 1 & pairs$level %in% c("domain", "item_one", "item_c"), ]
-  p <- p[!is.na(p$ref) & !is.na(p$mod) & p$ref != "No information" & p$mod != "No information", ]
-  dis <- unique(p[as.character(p$ref) != as.character(p$mod), c("instrument", "study_id")])
-  set.seed(seed)
-  out <- lapply(split(dis, dis$instrument), function(d) {
-    ids <- sort(unique(d$study_id))
-    pick <- if (length(ids) <= n_per_instrument) ids else ids[sample.int(length(ids), n_per_instrument)]
-    data.frame(instrument = d$instrument[1], study_id = pick, eligible = length(ids))
-  })
-  do.call(rbind, out)
-}
+# The review sample (6 studies per instrument, drawn at random from all studies
+# before the runs) is in samples.R; human-reference agreement on it is in
+# human_reference.R (D174).
 
 # Exploratory: agreement on signalling questions where the reference reports
 # them (ROBINS-I: 9 studies; PROBAST: 10 studies), run 1, exact agreement

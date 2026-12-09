@@ -186,7 +186,7 @@ test_that("A stored .json output also blocks the same Gemini call made now as .s
 test_that("Model config: two arms of three models, one per provider in each", {
   m <- load_models(file = file.path(root, "config", "models.yaml"))
   expect_setequal(models_in_arm("top", file.path(root, "config", "models.yaml")), c("claude", "gpt", "gemini"))
-  expect_setequal(models_in_arm("mid", file.path(root, "config", "models.yaml")), c("sonnet", "sol", "flash"))
+  expect_setequal(models_in_arm("mid", file.path(root, "config", "models.yaml")), c("sonnet", "sol", "hydrogen"))
   for (a in c("top", "mid")) {
     prov <- vapply(m[models_in_arm(a, file.path(root, "config", "models.yaml"))], `[[`, "", "provider")
     expect_setequal(prov, c("anthropic", "openai", "google"))

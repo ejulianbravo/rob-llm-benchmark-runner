@@ -43,7 +43,7 @@ build_pairs <- function(instrument, ref, studies, mod, models, runs) {
   for (lvl in names(cols)) for (col in cols[[lvl]]) {
     k <- match(paste(grid$study_id, grid$model_label, grid$run_number), key_mod)
     raw_m <- if (col %in% names(mod)) mod[[col]][k] else rep(NA, nrow(grid))
-    read_ok <- !is.na(k) & (is.null(mod$parse_status) | mod$parse_status[k] %in% "read")
+    read_ok <- !is.na(k) & (if (is.null(mod$parse_status)) TRUE else mod$parse_status[k] %in% "read")
     raw_m[!read_ok] <- NA
     raw_r <- ref[[col]][match(grid$study_id, ref$study_id)]
     if (instrument == "nos") {

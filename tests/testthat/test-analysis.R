@@ -127,10 +127,24 @@ test_that("Full analysis runs on a simulated benchmark", {
   expect_true(file.exists(file.path(d, "results", "agreement.csv")))
   expect_setequal(unique(a$instrument[a$analysis == "algorithm_derived"]), c("rob2", "robinse"))
   expect_setequal(unique(out$algorithm_consistency$instrument), c("rob2", "robinse"))
-  # review sample: 6 studies per instrument, reproducible
-  rs1 <- review_sample(out$pairs); rs2 <- review_sample(out$pairs)
-  expect_identical(rs1, rs2)
-  expect_true(all(table(rs1$instrument) == 6))
+  # review and extraction samples: 6 + 6 per instrument, disjoint, reproducible
+  s1 <- draw_samples(d); s2 <- draw_samples(d)
+  expect_identical(s1, s2)
+  expect_true(all(table(s1$instrument, s1$sample) == 6))
+  expect_equal(anyDuplicated(paste(s1$instrument, s1$study_id)), 0)
+  # human-reference agreement: simulated reviewers on the review sample
+  rv_ids <- s1$study_id[s1$sample == "review" & s1$instrument == "rob2"]
+  ref <- load_reference(d, "rob2")
+  rvt <- do.call(rbind, lapply(c("A", "B"), function(r) {
+    x <- ref[match(rv_ids, ref$study_id), c("study_id", paste0("d", 1:5), "overall")]
+    if (r == "B") x$d1 <- "High"
+    x$reviewer <- r; x }))
+  hr <- human_reference_agreement(d, list(rob2 = rvt), out$pairs, settings = s)
+  ka <- hr[hr$comparison == "reviewer A vs reference" & hr$level == "domain" & hr$statistic == "exact", ]
+  expect_equal(ka$estimate, 1)       # reviewer A copies the reference
+  expect_true(all(c("reviewer A vs reviewer B", "claude vs reference (same studies)") %in% hr$comparison))
+  expect_equal(unique(hr$n_studies), 6)
+  expect_equal(unique(hr$arm[hr$comparison == "hydrogen vs reference (same studies)"]), "mid")
   # cross-tabulations cover every pair once
   expect_equal(sum(out$crosstabs$n), nrow(out$pairs))
   expect_true(file.exists(file.path(d, "results", "session_info.txt")))

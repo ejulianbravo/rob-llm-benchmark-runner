@@ -22,9 +22,11 @@ These scripts carry out the protocol's statistical analysis. They have only been
 | Sample-size projection | `sample_size.R` |
 | Exploratory: pooled summary; signalling questions; by publication year vs training cut-off | `run_analysis.R` (`"exploratory_pooled"`, `signalling_agreement`, `by_cutoff` table) |
 | Processing time and API cost per study | `time_cost.R` |
-| Disagreement review sample (6 studies per instrument, any model, run 1) | `run_analysis.R` (`review_sample`) |
+| Review sample (6 studies per instrument) and extraction sample (6 other studies per instrument), drawn at random from all studies before the runs; the drawn samples are in `config/samples.csv` | `samples.R` (`draw_samples`) |
+| Human-reference agreement on the review sample: each reviewer vs reference, reviewer vs reviewer, models on the same studies | `human_reference.R` |
 | NOS reviewer choices; ROBINS confounding-domain lists | `nos_choices.R`; `confounders.R` |
 | Two arms (main: top tier; second: lower-cost tier), compared descriptively | `arm` column in every result |
+| Models and reasoning settings | `config/models.yaml` |
 
 ## What has been checked
 
